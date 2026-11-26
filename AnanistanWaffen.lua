@@ -1,5 +1,3 @@
-Luau Obfuscator
-Enter Luau Code:
 -- [[ ϟϟ ACC HUB // COMMAND CENTER EDITION ϟϟ ]] --
 
 UIS = game:GetService("UserInputService")
@@ -23825,7 +23823,3 @@ do
 end
 
 
-
-
-Download Obfuscated Script
-Obfuscated Script:
