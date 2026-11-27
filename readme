@@ -3719,6 +3719,7 @@ end
 local ACC_LocalizedObjects = {}
 local ACC_Translations = {
     ["Ayarlar"] = "Settings", ["Ana Sayfa"] = "Home", ["Oyuncu"] = "Player", ["Ulaşım"] = "Travel",
+    ["Forumlar"] = "Forums", ["Sosyal"] = "Social",
     ["Studio"] = "Studio", ["Oyunlar"] = "Games", ["Grapple"] = "Grapple", ["Görseller"] = "Visuals",
     ["Aimbot"] = "Aimbot", ["Dizayn"] = "Design", ["Oyuncular"] = "Players", ["Kullanıcılar"] = "Users",
     ["Scriptler"] = "Scripts", ["Ananistan Basics"] = "Ananistan Basics", ["Stil"] = "Style", ["Menü Bilgileri"] = "Menu Information",
@@ -4455,25 +4456,132 @@ function AddSlider(parent, text, min, max, default, callback)
 end
 
 
+_G.ACC_DevMode = false
+_G.ACC_TextOverrides = _G.ACC_TextOverrides or {}
+_G.ACC_LabelRegistry = _G.ACC_LabelRegistry or {}
+local ACC_TEXT_OVERRIDE_FILE = "ACC_TEXT_OVERRIDES_V1.json"
+
+pcall(function()
+    if type(isfile) == "function" and type(readfile) == "function" and isfile(ACC_TEXT_OVERRIDE_FILE) then
+        local decoded = HttpService:JSONDecode(readfile(ACC_TEXT_OVERRIDE_FILE))
+        if type(decoded) == "table" then _G.ACC_TextOverrides = decoded end
+    end
+end)
+
+local function ACC_SaveTextOverrides()
+    pcall(function()
+        if type(writefile) == "function" then
+            writefile(ACC_TEXT_OVERRIDE_FILE, HttpService:JSONEncode(_G.ACC_TextOverrides or {}))
+        end
+    end)
+end
+
+local function ACC_LabelKey(parent, text)
+    local pname = (parent and parent.Name) or "root"
+    return tostring(pname) .. "::" .. tostring(text)
+end
+
+function _G.ACC_SetDevMode(enabled)
+    _G.ACC_DevMode = enabled == true
+    for _, entry in ipairs(_G.ACC_LabelRegistry or {}) do
+        if entry.pencil and entry.pencil.Parent then
+            entry.pencil.Visible = _G.ACC_DevMode
+        end
+    end
+end
+
 function AddLabel(parent, text, tall)
-    local box = Instance.new("TextLabel", parent)
-    box.Size = UDim2.new(1, 0, 0, tall and 60 or 28)
+    local originalText = tostring(text)
+    local key = ACC_LabelKey(parent, originalText)
+    local override = _G.ACC_TextOverrides and _G.ACC_TextOverrides[key]
+    local shown = (type(override) == "string" and override ~= "") and override or originalText
+
+    local row = Instance.new("Frame", parent)
+    row.Name = "ACC_LabelRow"
+    row.Size = UDim2.new(1, 0, 0, tall and 60 or 28)
+    row.BackgroundTransparency = 1
+    row.BorderSizePixel = 0
+    row.ZIndex = 7
+    row.LayoutOrder = #parent:GetChildren()
+
+    local box = Instance.new("TextLabel", row)
+    box.Name = "ACC_LabelText"
+    box.Size = UDim2.new(1, -28, 1, 0)
+    box.Position = UDim2.fromOffset(0, 0)
     box.BackgroundTransparency = 1
     box.BackgroundColor3 = Color3.new(0, 0, 0)
-    ACC_RegisterLocalized(box, " " .. text)
+    ACC_RegisterLocalized(box, " " .. shown)
     box.TextColor3 = Color3.fromRGB(200, 200, 220)
     box.TextSize = 15
     box.Font = Enum.Font.GothamBold
     box.TextXAlignment = Enum.TextXAlignment.Left
     box.TextStrokeTransparency = 1
     box.ZIndex = 7
-    box.LayoutOrder = #parent:GetChildren()
     registerObj(box, "Text")
-    
-    if tall then 
+    box:SetAttribute("ACC_LabelKey", key)
+    box:SetAttribute("ACC_LabelOriginal", originalText)
+
+    if tall then
         box.TextYAlignment = Enum.TextYAlignment.Top
         box.TextWrapped = true
     end
+
+    local pencil = Instance.new("TextButton", row)
+    pencil.Name = "ACC_LabelPencil"
+    pencil.Size = UDim2.fromOffset(22, 22)
+    pencil.Position = UDim2.new(1, -24, 0.5, -11)
+    pencil.BackgroundColor3 = Color3.fromRGB(40, 40, 48)
+    pencil.BorderSizePixel = 0
+    pencil.Font = Enum.Font.GothamBold
+    pencil.Text = "✎"
+    pencil.TextSize = 12
+    pencil.TextColor3 = Color3.fromRGB(230, 230, 240)
+    pencil.ZIndex = 9
+    pencil.Visible = _G.ACC_DevMode == true
+    pencil.AutoButtonColor = false
+    Instance.new("UICorner", pencil).CornerRadius = UDim.new(0, 5)
+
+    pencil.MouseButton1Click:Connect(function()
+        if _G.ACC_DevMode ~= true then return end
+        local editor = Instance.new("TextBox")
+        editor.Size = UDim2.new(1, -28, 1, 0)
+        editor.Position = UDim2.fromOffset(0, 0)
+        editor.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+        editor.BorderSizePixel = 0
+        editor.Text = box.Text:gsub("^%s+", "")
+        editor.TextColor3 = Color3.fromRGB(245, 245, 250)
+        editor.Font = Enum.Font.Gotham
+        editor.TextSize = 14
+        editor.ClearTextOnFocus = false
+        editor.ZIndex = 12
+        editor.Parent = row
+        Instance.new("UICorner", editor).CornerRadius = UDim.new(0, 4)
+        editor:CaptureFocus()
+        local finished = false
+        local function commit()
+            if finished then return end
+            finished = true
+            local newText = tostring(editor.Text or "")
+            pcall(function() editor:Destroy() end)
+            if newText == "" then newText = originalText end
+            box.Text = " " .. newText
+            _G.ACC_TextOverrides[key] = newText
+            ACC_SaveTextOverrides()
+            pcall(function() if notify then notify("Developer Mode", "Yazı kaydedildi", 2) end end)
+        end
+        editor.FocusLost:Connect(function(enter)
+            commit()
+        end)
+    end)
+
+    table.insert(_G.ACC_LabelRegistry, {
+        key = key,
+        original = originalText,
+        box = box,
+        pencil = pencil,
+        row = row,
+    })
+
     return box
 end
 
@@ -5324,6 +5432,8 @@ tabScripts, tDScripts = CreateTab("Scriptler")
 tabScan, tDScan = CreateTab("Tarama")
 tabChangelogs, tDChangelogs = CreateTab("Changelogs")
 tabPrivacy, tDPrivacy = CreateTab("Gizlilik")
+tabForum, tDForum = CreateTab("Forumlar")
+tabSocial, tDSocial = CreateTab("Sosyal")
 _G.ananistancommandcenterTabPlayersData.Label.TextSize = 12
 tD1.Btn.LayoutOrder, tD2.Btn.LayoutOrder, tD6.Btn.LayoutOrder = 1, 2, 3
 tDStudio.Btn.LayoutOrder, tDGames.Btn.LayoutOrder = 4, 5
@@ -5333,7 +5443,166 @@ tDUsers.Btn.LayoutOrder, tDAnanistanBasics.Btn.LayoutOrder, tDMessages.Btn.Layou
 tDScan.Btn.LayoutOrder = 14
 tDChangelogs.Btn.LayoutOrder = 16
 tDPrivacy.Btn.LayoutOrder = 17
+tDForum.Btn.LayoutOrder = 18
+tDSocial.Btn.LayoutOrder = 19
 tD4.Btn.LayoutOrder = 99
+
+do -- ACC performance mode + merged tab navigation
+    local compactGroups = {}
+    local compactFlyout
+    local visualStates = {}
+    local compactTransitionToken = 0
+
+    local function setVisualOptimization(enabled)
+        for _, object in ipairs(mainFrame:GetDescendants()) do
+            if object:IsA("UIStroke") or object:IsA("UIGradient") then
+                if enabled then
+                    if visualStates[object] == nil then visualStates[object] = object.Enabled end
+                    object.Enabled = false
+                elseif visualStates[object] ~= nil then
+                    object.Enabled = visualStates[object]
+                    visualStates[object] = nil
+                end
+            end
+        end
+        sideOverlay.Visible = not enabled
+        contentOverlay.Visible = not enabled
+        tabNav.ScrollBarThickness = enabled and 0 or 3
+    end
+
+    _G.ACC_SetOptimizeMode = function(enabled)
+        _G.ACC_OptimizeMode = enabled == true
+        setVisualOptimization(_G.ACC_OptimizeMode)
+    end
+
+    local function destroyCompactControls()
+        for _, control in ipairs(compactGroups) do pcall(function() control:Destroy() end) end
+        table.clear(compactGroups)
+        if compactFlyout then compactFlyout:Destroy(); compactFlyout = nil end
+    end
+
+    local function buildFlyout()
+        compactFlyout = Instance.new("Frame")
+        compactFlyout.Name = "ACC_MergedTabsFlyout"
+        compactFlyout.Size = UDim2.fromOffset(0, 0)
+        compactFlyout.Position = UDim2.new(0, sidebarWidth + 22, 0, 76)
+        compactFlyout.BackgroundColor3 = Color3.fromRGB(13, 13, 13)
+        compactFlyout.BackgroundTransparency = 1
+        compactFlyout.BorderSizePixel = 0
+        compactFlyout.Visible = false
+        compactFlyout.ClipsDescendants = true
+        compactFlyout.ZIndex = 30
+        compactFlyout.Parent = mainFrame
+        Instance.new("UICorner", compactFlyout).CornerRadius = UDim.new(0, 10)
+        local stroke = Instance.new("UIStroke", compactFlyout)
+        stroke.Color = Color3.fromRGB(185, 185, 185)
+        stroke.Transparency = 0.45
+        local layout = Instance.new("UIListLayout", compactFlyout)
+        layout.Padding = UDim.new(0, 3)
+        local padding = Instance.new("UIPadding", compactFlyout)
+        padding.PaddingTop = UDim.new(0, 5); padding.PaddingBottom = UDim.new(0, 5)
+        padding.PaddingLeft = UDim.new(0, 5); padding.PaddingRight = UDim.new(0, 5)
+    end
+
+    local function closeCompactGroup()
+        if not compactFlyout or not compactFlyout.Visible then return end
+        compactTransitionToken += 1
+        local token = compactTransitionToken
+        TweenService:Create(compactFlyout, TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
+            Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1
+        }):Play()
+        task.delay(0.19, function()
+            if compactFlyout and token == compactTransitionToken then compactFlyout.Visible = false end
+        end)
+    end
+
+    local function openCompactGroup(groupIndex, groupedTabs)
+        if not compactFlyout then return end
+        if compactFlyout.Visible and compactFlyout:GetAttribute("ACC_OpenGroup") == groupIndex then
+            closeCompactGroup()
+            return
+        end
+        compactTransitionToken += 1
+        for _, child in ipairs(compactFlyout:GetChildren()) do
+            if child:IsA("TextButton") then child:Destroy() end
+        end
+        for _, tab in ipairs(groupedTabs) do
+            local item = Instance.new("TextButton")
+            item.Size = UDim2.new(1, 0, 0, 34)
+            item.BackgroundColor3 = Color3.fromRGB(36, 36, 36)
+            item.BackgroundTransparency = 1
+            item.BorderSizePixel = 0; item.AutoButtonColor = false
+            item.Text = "  " .. tostring(tab.Label.Text)
+            item.Font = Enum.Font.GothamMedium; item.TextSize = 12
+            item.TextXAlignment = Enum.TextXAlignment.Left
+            item.TextColor3 = Color3.fromRGB(238, 238, 238); item.TextTransparency = 1; item.ZIndex = 31; item.Parent = compactFlyout
+            Instance.new("UICorner", item).CornerRadius = UDim.new(0, 7)
+            item.MouseButton1Click:Connect(function()
+                closeCompactGroup()
+                tab.Select()
+            end)
+            TweenService:Create(item, TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+                BackgroundTransparency = 0, TextTransparency = 0
+            }):Play()
+        end
+        local flyoutHeight = #groupedTabs * 37 + 10
+        local preferredY = 76 + (groupIndex - 1) * 86
+        local maxY = math.max(76, mainFrame.AbsoluteSize.Y - flyoutHeight - 12)
+        compactFlyout.Position = UDim2.new(0, sidebarWidth + 22, 0, math.min(preferredY, maxY))
+        compactFlyout:SetAttribute("ACC_OpenGroup", groupIndex)
+        compactFlyout.Visible = true
+        TweenService:Create(compactFlyout, TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+            Size = UDim2.fromOffset(190, flyoutHeight), BackgroundTransparency = 0.03
+        }):Play()
+    end
+
+    _G.ACC_SetMergedTabs = function(enabled)
+        _G.ACC_MergedTabsEnabled = enabled == true
+        destroyCompactControls()
+        for _, tab in ipairs(tabs) do tab.Btn.Visible = not _G.ACC_MergedTabsEnabled end
+        navCaption.Visible = not _G.ACC_MergedTabsEnabled
+        if not _G.ACC_MergedTabsEnabled then return end
+        local groups = {{}, {}, {}, {}}
+        for index, tab in ipairs(tabs) do table.insert(groups[((index - 1) % 4) + 1], tab) end
+        buildFlyout()
+        local groupGrid = Instance.new("Frame")
+        groupGrid.Name = "ACC_MergedTabGrid"
+        groupGrid.Size = tabNav.Size
+        groupGrid.Position = tabNav.Position
+        groupGrid.BackgroundTransparency = 1; groupGrid.BorderSizePixel = 0
+        groupGrid.ZIndex = 10; groupGrid.Parent = mainFrame
+        table.insert(compactGroups, groupGrid)
+        for groupIndex, groupedTabs in ipairs(groups) do
+            local groupButton = Instance.new("TextButton")
+            groupButton.Name = "ACC_TabGroup" .. groupIndex
+            groupButton.Size = UDim2.fromOffset(82, 82)
+            groupButton.AnchorPoint = Vector2.new(0.5, 0)
+            groupButton.Position = UDim2.new(0.5, 0, 0.5, -179 + (groupIndex - 1) * 92)
+            groupButton.BackgroundColor3 = Color3.fromRGB(28, 28, 28); groupButton.BorderSizePixel = 0
+            groupButton.Text = ""; groupButton.AutoButtonColor = false; groupButton.ZIndex = 8; groupButton.Parent = groupGrid
+            Instance.new("UICorner", groupButton).CornerRadius = UDim.new(0, 9)
+            local outline = Instance.new("UIStroke", groupButton)
+            outline.Color = Color3.fromRGB(210, 210, 210)
+            outline.Thickness = 1.15
+            outline.Transparency = 0.28
+            for dotIndex = 0, 3 do
+                local dot = Instance.new("Frame")
+                dot.Size = UDim2.fromOffset(5, 5)
+                dot.Position = UDim2.new(0.5, -8 + (dotIndex % 2) * 11, 0.5, -8 + math.floor(dotIndex / 2) * 11)
+                dot.BackgroundColor3 = Color3.fromRGB(235, 235, 235)
+                dot.BorderSizePixel = 0; dot.ZIndex = 9; dot.Parent = groupButton
+                Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+            end
+            groupButton.MouseButton1Click:Connect(function() openCompactGroup(groupIndex, groupedTabs) end)
+            table.insert(compactGroups, groupButton)
+        end
+    end
+
+    task.defer(function()
+        _G.ACC_SetOptimizeMode(_G.ACC_OptimizeMode == true)
+        _G.ACC_SetMergedTabs(_G.ACC_MergedTabsEnabled == true)
+    end)
+end
 
 -- [[ CHANGELOGS TAB ]] --
 AddLabel(tabChangelogs, "Sürüm Bilgileri")
@@ -5998,6 +6267,103 @@ local function accCreateProfileHeader(parent)
     fetchCount("friends", "Friends")
     fetchCount("followers", "Followers")
     fetchCount("followings", "Following")
+
+    -- Identity privacy (video / stream): eye toggle masks name + UserId across ACC UI
+    local eyeBtn = Instance.new("TextButton")
+    eyeBtn.Name = "ACC_IdentityEye"
+    eyeBtn.Size = UDim2.fromOffset(34, 34)
+    eyeBtn.Position = UDim2.new(1, -46, 0, 14)
+    eyeBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+    eyeBtn.BorderSizePixel = 0
+    eyeBtn.Font = Enum.Font.GothamBold
+    eyeBtn.Text = "👁"
+    eyeBtn.TextSize = 16
+    eyeBtn.TextColor3 = Color3.fromRGB(230, 230, 230)
+    eyeBtn.ZIndex = 12
+    eyeBtn.AutoButtonColor = false
+    eyeBtn.Parent = card
+    Instance.new("UICorner", eyeBtn).CornerRadius = UDim.new(0, 8)
+    local eyeStroke = Instance.new("UIStroke", eyeBtn)
+    eyeStroke.Color = Color3.fromRGB(90, 90, 90)
+    eyeStroke.Thickness = 1
+
+    _G.ACC_IdentityHidden = _G.ACC_IdentityHidden == true
+    _G.ACC_ProfileWelcome = welcome
+    _G.ACC_ProfileUsername = username
+    _G.ACC_ProfileEyeBtn = eyeBtn
+    _G.ACC_ProfileAvatar = avatar
+
+    local function ACC_MaskToken(s)
+        s = tostring(s or "")
+        if #s <= 2 then return string.rep("*", math.max(2, #s)) end
+        return string.sub(s, 1, 1) .. string.rep("*", math.max(2, #s - 2)) .. string.sub(s, -1)
+    end
+
+    function _G.ACC_ApplyIdentityPrivacy()
+        local hidden = _G.ACC_IdentityHidden == true
+        local realName = tostring(player and player.Name or "LOCAL")
+        local realId = tostring(player and player.UserId or 0)
+        local maskName = ACC_MaskToken(realName)
+        local maskId = string.rep("*", math.max(4, #realId))
+        if _G.ACC_ProfileWelcome and _G.ACC_ProfileWelcome.Parent then
+            _G.ACC_ProfileWelcome.Text = hidden and ("Welcome, " .. maskName) or ("Welcome, " .. realName)
+        end
+        if _G.ACC_ProfileUsername and _G.ACC_ProfileUsername.Parent then
+            _G.ACC_ProfileUsername.Text = hidden and ("@" .. maskName .. "  |  ID " .. maskId) or ("@" .. realName)
+        end
+        if statusUser and statusUser.Parent then
+            statusUser.Text = hidden and ("USER  /  " .. maskName) or ("USER  /  " .. realName)
+        end
+        if _G.ACC_ProfileEyeBtn and _G.ACC_ProfileEyeBtn.Parent then
+            _G.ACC_ProfileEyeBtn.Text = hidden and "🙈" or "👁"
+            _G.ACC_ProfileEyeBtn.BackgroundColor3 = hidden and Color3.fromRGB(55, 35, 35) or Color3.fromRGB(28, 28, 28)
+        end
+        if _G.ACC_ProfileAvatar and _G.ACC_ProfileAvatar.Parent then
+            _G.ACC_ProfileAvatar.ImageTransparency = hidden and 0.55 or 0
+        end
+        -- Mask any visible ACC UI text that contains real name/id (local view only)
+        local guiRoot = screenGui or CoreGui:FindFirstChild("ananistancommandcenterUI")
+        if guiRoot then
+            for _, obj in ipairs(guiRoot:GetDescendants()) do
+                if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+                    if obj:GetAttribute("ACC_PrivacySkip") then
+                        -- skip
+                    else
+                        local t = obj.Text
+                        if type(t) == "string" and t ~= "" then
+                            if not obj:GetAttribute("ACC_PrivacyOrig") then
+                                obj:SetAttribute("ACC_PrivacyOrig", t)
+                            end
+                            local orig = obj:GetAttribute("ACC_PrivacyOrig")
+                            if hidden then
+                                local nt = orig
+                                if realName ~= "" then nt = string.gsub(nt, realName, maskName) end
+                                if realId ~= "" and realId ~= "0" then nt = string.gsub(nt, realId, maskId) end
+                                if obj.Text ~= nt then obj.Text = nt end
+                            else
+                                if obj.Text ~= orig then obj.Text = orig end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    eyeBtn.MouseButton1Click:Connect(function()
+        _G.ACC_IdentityHidden = not (_G.ACC_IdentityHidden == true)
+        pcall(_G.ACC_ApplyIdentityPrivacy)
+        pcall(function()
+            if notify then
+                notify("Gizlilik", _G.ACC_IdentityHidden and "Kimlik gizlendi (yerel UI)" or "Kimlik görünür", 2)
+            end
+        end)
+    end)
+
+    task.defer(function()
+        pcall(_G.ACC_ApplyIdentityPrivacy)
+    end)
+
     return card
 end
 
@@ -6498,6 +6864,20 @@ end)
 AddLabel(tabSettings, "AUTO FPS UNLOCKER: HER ZAMAN AÇIK", false)
 AddLabel(tabSettings, type(setfpscap) == "function" and "Durum: Executor FPS kilidi kaldırma desteği algılandı | hedef: 1000 FPS" or "Durum: setfpscap desteği bulunamadı; bu executor FPS kilidini kaldıramıyor.", true)
 AddLabel(tabSettings, "Not: 400+ FPS garanti değildir; gerçek FPS cihaz, ekran ve oyun yüküne bağlıdır. Bu özellik script çalışırken otomatik uygulanır.", true)
+AddLabel(tabSettings, "PERFORMANS VE GEZİNME", false)
+AddToggle(tabSettings, "Optimize Modu", _G.ACC_OptimizeMode == true, function(state)
+    _G.ACC_SetOptimizeMode(state)
+    if type(_G.ananistancommandcenterReload) == "function" and type(_G.ananistancommandcenterReloadSource) == "string" then
+        notify("Optimize Modu", state and "Açılıyor, hub yeniden başlatılıyor..." or "Kapatılıyor, hub yeniden başlatılıyor...")
+        task.defer(_G.ananistancommandcenterReload)
+    else
+        notify("Optimize Modu", state and "Açıldı. Görsel yük azaltıldı." or "Kapatıldı. Normal görünüm geri geldi.")
+    end
+end)
+AddToggle(tabSettings, "Birleşmiş Tablar", _G.ACC_MergedTabsEnabled == true, function(state)
+    _G.ACC_SetMergedTabs(state)
+    notify("Birleşmiş Tablar", state and "4 grup düğmesi açıldı." or "Normal sekme listesi geri geldi.")
+end)
 
 AddLabel(tabSettings, "KEYBIND MANAGER", false)
 paletteKeyLabel = AddLabel(tabSettings, "Komut paleti: LeftControl + " .. paletteKey.Name, false)
@@ -6514,6 +6894,36 @@ AddButton(tabSettings, "İmleç serbest bırakma tuşunu değiştir", function()
     accNotify("Keybind", "İmleç serbest bırakma için yeni tuşa bas.", 3)
 end)
 AddLabel(tabSettings, "Kullanım: UI açıkken atanmış tuşa basınca imleç serbest kalır; tekrar basınca önceki davranışına döner.", true)
+AddLabel(tabSettings, "DEVELOPER MODE", false)
+AddLabel(tabSettings, "Açıkken her yazının yanında kalem çıkar. Tıklayıp metni değiştir; otomatik kaydolur.", true)
+AddToggle(tabSettings, "Developer Mode (Yazı Düzenle)", _G.ACC_DevMode == true, function(state)
+    if _G.ACC_SetDevMode then _G.ACC_SetDevMode(state) else _G.ACC_DevMode = state == true end
+    pcall(function()
+        if notify then notify("Developer Mode", state and "Kalemler açıldı" or "Kalemler kapandı", 2) end
+    end)
+end)
+AddButton(tabSettings, "Yazı Override Kaydet", function()
+    pcall(function()
+        if type(writefile) == "function" then
+            writefile("ACC_TEXT_OVERRIDES_V1.json", HttpService:JSONEncode(_G.ACC_TextOverrides or {}))
+        end
+    end)
+    pcall(function() if notify then notify("Developer Mode", "Override dosyaya yazıldı", 2) end end)
+end)
+AddButton(tabSettings, "Yazı Override Sıfırla", function()
+    _G.ACC_TextOverrides = {}
+    pcall(function()
+        if type(writefile) == "function" then
+            writefile("ACC_TEXT_OVERRIDES_V1.json", "{}")
+        end
+    end)
+    for _, entry in ipairs(_G.ACC_LabelRegistry or {}) do
+        if entry.box and entry.box.Parent and entry.original then
+            entry.box.Text = " " .. tostring(entry.original)
+        end
+    end
+    pcall(function() if notify then notify("Developer Mode", "Tüm yazılar orijinale döndü", 3) end end)
+end)
 AddLabel(tabSettings, "DEVELOPER CONSOLE", false)
 developerLogLabel = AddLabel(tabSettings, "Kayıt bekleniyor...", true)
 AddButton(tabSettings, "Son sistem kayıtlarını göster", function()
@@ -7350,6 +7760,535 @@ local function ACC_PresenceRequest(method, path, payload)
     return decoded
 end
 
+do
+-- [[ ACC SOCIAL + FORUMS ]] --
+-- Profile/forum data is stored on the Cloudflare Worker; Roblox UserId is always the account key.
+local ACC_SocialProfileCache = {}
+local ACC_ForumThreads = {}
+local ACC_SelectedForumId = nil
+local ACC_SocialSelectedUserId = tostring(player.UserId)
+local ACC_SocialMyProfile = {
+    displayName = tostring(player.DisplayName or player.Name), bio = "", pronouns = "",
+    avatarImageId = "", bannerImageId = "", mode = "custom"
+}
+local ACC_SocialAccent = Color3.fromRGB(105, 145, 210)
+local function ACC_SocialTrim(value, limit)
+    value = tostring(value or "")
+    value = value:gsub("^%s+", ""):gsub("%s+$", "")
+    return string.sub(value, 1, limit or 500)
+end
+local function ACC_SocialImage(value)
+    local id = tostring(value or ""):gsub("%D", "")
+    if id == "" then return "" end
+    return "rbxassetid://" .. id
+end
+local function ACC_SocialMakeLabel(parent, text, height, bold)
+    local label = Instance.new("TextLabel")
+    label.BackgroundTransparency = 1
+    label.Size = UDim2.new(1, -16, 0, height or 24)
+    label.Font = bold and Enum.Font.GothamBold or Enum.Font.Gotham
+    label.Text = tostring(text or "")
+    label.TextColor3 = Color3.fromRGB(225, 230, 240)
+    label.TextSize = bold and 14 or 12
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.TextYAlignment = Enum.TextYAlignment.Center
+    label.TextWrapped = true
+    label.Parent = parent
+    return label
+end
+local function ACC_SocialMakeInput(parent, placeholder, height, multiline)
+    local box = Instance.new("TextBox")
+    box.Size = UDim2.new(1, -16, 0, height or 36)
+    box.BackgroundColor3 = Color3.fromRGB(31, 35, 44)
+    box.BorderSizePixel = 0
+    box.ClearTextOnFocus = false
+    box.Font = Enum.Font.Gotham
+    box.Text = ""
+    box.PlaceholderText = placeholder
+    box.PlaceholderColor3 = Color3.fromRGB(135, 145, 160)
+    box.TextColor3 = Color3.fromRGB(235, 239, 248)
+    box.TextSize = 12
+    box.TextXAlignment = Enum.TextXAlignment.Left
+    box.TextYAlignment = multiline and Enum.TextYAlignment.Top or Enum.TextYAlignment.Center
+    box.TextWrapped = multiline == true
+    box.MultiLine = multiline == true
+    box.Parent = parent
+    Instance.new("UICorner", box).CornerRadius = UDim.new(0, 8)
+    local pad = Instance.new("UIPadding")
+    pad.PaddingLeft = UDim.new(0, 10)
+    pad.PaddingRight = UDim.new(0, 10)
+    pad.PaddingTop = UDim.new(0, multiline and 8 or 0)
+    pad.Parent = box
+    return box
+end
+local function ACC_SocialMakeButton(parent, text, callback, width)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(0, width or 130, 0, 34)
+    button.BackgroundColor3 = ACC_SocialAccent
+    button.BorderSizePixel = 0
+    button.Font = Enum.Font.GothamBold
+    button.Text = text
+    button.TextColor3 = Color3.new(1, 1, 1)
+    button.TextSize = 11
+    button.AutoButtonColor = true
+    button.Parent = parent
+    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
+    button.MouseButton1Click:Connect(callback)
+    return button
+end
+local function ACC_SocialClear(parent, keep)
+    for _, child in ipairs(parent:GetChildren()) do
+        if child ~= keep and not child:IsA("UIListLayout") and not child:IsA("UIPadding") then
+            child:Destroy()
+        end
+    end
+end
+local function ACC_SocialFetchProfile(userId)
+    userId = tostring(userId or "")
+    if not userId:match("^%d+$") then return nil end
+    local cached = ACC_SocialProfileCache[userId]
+    if cached and os.clock() - (cached._cachedAt or 0) < 25 then return cached end
+    local data = ACC_PresenceRequest("GET", "/social/profile?userId=" .. userId)
+    if data and type(data.profile) == "table" then
+        data.profile._cachedAt = os.clock()
+        ACC_SocialProfileCache[userId] = data.profile
+        return data.profile
+    end
+    return cached
+end
+local function ACC_SocialProfileName(profile, fallback)
+    if profile and profile.mode == "custom" and ACC_SocialTrim(profile.displayName, 32) ~= "" then
+        return ACC_SocialTrim(profile.displayName, 32)
+    end
+    return tostring(fallback or "Roblox Kullanıcısı")
+end
+_G.ACC_SocialFetchProfile = ACC_SocialFetchProfile
+_G.ACC_SocialProfileName = ACC_SocialProfileName
+_G.ACC_SocialTrim = ACC_SocialTrim
+_G.ACC_SocialImage = ACC_SocialImage
+
+-- Social tab editor and profile viewer.
+local socialHeader = ACC_SocialMakeLabel(tabSocial, "SOSYAL PROFİL", 30, true)
+socialHeader.LayoutOrder = 1
+local socialStatus = ACC_SocialMakeLabel(tabSocial, "Profil bilgileri sunucuyla eşitleniyor...", 30, false)
+socialStatus.LayoutOrder = 2
+local socialBanner = Instance.new("ImageLabel")
+socialBanner.Name = "ACC_SocialBanner"
+socialBanner.Size = UDim2.new(1, -16, 0, 112)
+socialBanner.BackgroundColor3 = Color3.fromRGB(35, 40, 52)
+socialBanner.BorderSizePixel = 0
+socialBanner.ScaleType = Enum.ScaleType.Crop
+socialBanner.LayoutOrder = 3
+socialBanner.Parent = tabSocial
+Instance.new("UICorner", socialBanner).CornerRadius = UDim.new(0, 10)
+local socialAvatar = Instance.new("ImageLabel")
+socialAvatar.Name = "ACC_SocialAvatar"
+socialAvatar.Size = UDim2.fromOffset(76, 76)
+socialAvatar.BackgroundColor3 = Color3.fromRGB(48, 53, 66)
+socialAvatar.BorderSizePixel = 0
+socialAvatar.LayoutOrder = 4
+socialAvatar.Parent = tabSocial
+Instance.new("UICorner", socialAvatar).CornerRadius = UDim.new(1, 0)
+local socialPreviewName = ACC_SocialMakeLabel(tabSocial, tostring(player.DisplayName or player.Name), 28, true)
+socialPreviewName.LayoutOrder = 5
+local socialPreviewBio = ACC_SocialMakeLabel(tabSocial, "Hakkımda alanı", 48, false)
+socialPreviewBio.LayoutOrder = 6
+local socialEditorTitle = ACC_SocialMakeLabel(tabSocial, "PROFİLİNİ DÜZENLE", 28, true)
+socialEditorTitle.LayoutOrder = 7
+local socialIdLabel = ACC_SocialMakeLabel(tabSocial, "Roblox UserId: " .. tostring(player.UserId) .. " (değiştirilemez)", 24, false)
+socialIdLabel.LayoutOrder = 8
+local socialNameInput = ACC_SocialMakeInput(tabSocial, "Profil adı", 36, false); socialNameInput.LayoutOrder = 9
+local socialBannerInput = ACC_SocialMakeInput(tabSocial, "Banner Image ID", 36, false); socialBannerInput.LayoutOrder = 10
+local socialAvatarInput = ACC_SocialMakeInput(tabSocial, "Avatar Image ID", 36, false); socialAvatarInput.LayoutOrder = 11
+local socialBioInput = ACC_SocialMakeInput(tabSocial, "Hakkımda / bio", 76, true); socialBioInput.LayoutOrder = 12
+local socialPronounInput = ACC_SocialMakeInput(tabSocial, "Zamirler (isteğe bağlı)", 36, false); socialPronounInput.LayoutOrder = 13
+local socialMode = "custom"
+local socialModeLabel = ACC_SocialMakeLabel(tabSocial, "Profil modu: Özel profil", 24, false); socialModeLabel.LayoutOrder = 14
+local socialModeRow = Instance.new("Frame")
+socialModeRow.Size = UDim2.new(1, -16, 0, 38)
+socialModeRow.BackgroundTransparency = 1
+socialModeRow.LayoutOrder = 15
+socialModeRow.Parent = tabSocial
+local customModeButton = ACC_SocialMakeButton(socialModeRow, "ÖZEL PROFİL", function()
+    socialMode = "custom"; socialModeLabel.Text = "Profil modu: Özel profil"
+end, 132)
+customModeButton.Position = UDim2.fromOffset(0, 0)
+local robloxModeButton = ACC_SocialMakeButton(socialModeRow, "ROBLOX PROFİLİ", function()
+    socialMode = "roblox"; socialModeLabel.Text = "Profil modu: Roblox profili"
+end, 145)
+robloxModeButton.Position = UDim2.fromOffset(140, 0)
+local socialSaveButton = ACC_SocialMakeButton(tabSocial, "PROFİLİ KAYDET", function() end, 160)
+socialSaveButton.LayoutOrder = 16
+local socialReloadButton = ACC_SocialMakeButton(tabSocial, "YENİDEN YÜKLE", function() end, 130)
+socialReloadButton.LayoutOrder = 17
+local socialViewerTitle = ACC_SocialMakeLabel(tabSocial, "GÖRÜNTÜLENEN PROFİL", 26, true)
+socialViewerTitle.LayoutOrder = 18
+local socialViewerStatus = ACC_SocialMakeLabel(tabSocial, "Kendi profilin görüntüleniyor.", 24, false)
+socialViewerStatus.LayoutOrder = 19
+
+local function ACC_SocialRenderProfile(profile, userId, fallbackName)
+    profile = type(profile) == "table" and profile or {}
+    local displayName = ACC_SocialProfileName(profile, fallbackName)
+    socialPreviewName.Text = displayName
+    socialPreviewBio.Text = ACC_SocialTrim(profile.bio, 300) ~= "" and ACC_SocialTrim(profile.bio, 300) or "Henüz bir biyografi eklenmemiş."
+    local banner = ACC_SocialImage(profile.bannerImageId)
+    local avatar = ACC_SocialImage(profile.avatarImageId)
+    if profile.mode ~= "custom" or banner == "" then socialBanner.Image = "" else socialBanner.Image = banner end
+    if profile.mode == "custom" and avatar ~= "" then
+        socialAvatar.Image = avatar
+    else
+        local numericId = tonumber(userId)
+        if numericId then
+            task.spawn(function()
+                local ok, url = pcall(function()
+                    return Players:GetUserThumbnailAsync(numericId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
+                end)
+                if ok and socialAvatar.Parent then socialAvatar.Image = url end
+            end)
+        end
+    end
+end
+local function ACC_SocialLoadOwnProfile()
+    task.spawn(function()
+        local profile = ACC_SocialFetchProfile(player.UserId)
+        if profile then
+            ACC_SocialMyProfile = profile
+            socialNameInput.Text = tostring(profile.displayName or player.DisplayName or player.Name)
+            socialBannerInput.Text = tostring(profile.bannerImageId or "")
+            socialAvatarInput.Text = tostring(profile.avatarImageId or "")
+            socialBioInput.Text = tostring(profile.bio or "")
+            socialPronounInput.Text = tostring(profile.pronouns or "")
+            socialMode = profile.mode == "roblox" and "roblox" or "custom"
+            socialModeLabel.Text = socialMode == "custom" and "Profil modu: Özel profil" or "Profil modu: Roblox profili"
+            socialStatus.Text = "Profil buluttan yüklendi."
+        else
+            socialStatus.Text = "Kayıtlı profil bulunamadı; yeni profil oluşturabilirsin."
+        end
+        ACC_SocialRenderProfile(profile or ACC_SocialMyProfile, player.UserId, player.DisplayName or player.Name)
+    end)
+end
+socialSaveButton.MouseButton1Click:Connect(function()
+    local payload = {
+        userId = tostring(player.UserId),
+        robloxUserId = tostring(player.UserId),
+        displayName = ACC_SocialTrim(socialNameInput.Text, 32),
+        bannerImageId = tostring(socialBannerInput.Text):gsub("%D", ""),
+        avatarImageId = tostring(socialAvatarInput.Text):gsub("%D", ""),
+        bio = ACC_SocialTrim(socialBioInput.Text, 300),
+        pronouns = ACC_SocialTrim(socialPronounInput.Text, 32),
+        mode = socialMode
+    }
+    if payload.displayName == "" then payload.displayName = tostring(player.DisplayName or player.Name) end
+    socialStatus.Text = "Profil kaydediliyor..."
+    task.spawn(function()
+        local result, err = ACC_PresenceRequest("POST", "/social/profile", payload)
+        if result and result.ok then
+            ACC_SocialProfileCache[tostring(player.UserId)] = result.profile or payload
+            ACC_SocialRenderProfile(result.profile or payload, player.UserId, player.DisplayName or player.Name)
+            socialStatus.Text = "Profil başarıyla kaydedildi."
+        else
+            socialStatus.Text = "Kaydetme başarısız: " .. tostring(err or (result and result.error) or "Worker yanıt vermedi")
+        end
+    end)
+end)
+socialReloadButton.MouseButton1Click:Connect(ACC_SocialLoadOwnProfile)
+
+_G.ACC_OpenSocialProfile = function(userId, fallbackName)
+    userId = tostring(userId or "")
+    if not userId:match("^%d+$") then return end
+    ACC_SocialSelectedUserId = userId
+    if tDSocial and tDSocial.Select then pcall(tDSocial.Select) end
+    socialViewerStatus.Text = "Profil yükleniyor: " .. userId
+    task.spawn(function()
+        local profile = _G.ACC_SocialFetchProfile(userId)
+        if userId == tostring(player.UserId) then
+            ACC_SocialRenderProfile(profile or ACC_SocialMyProfile, userId, fallbackName or player.DisplayName or player.Name)
+        else
+            ACC_SocialRenderProfile(profile, userId, fallbackName or ("Roblox User " .. userId))
+        end
+        local name = ACC_SocialProfileName(profile, fallbackName or ("Roblox User " .. userId))
+        local about = profile and ACC_SocialTrim(profile.bio, 300) or ""
+        local pronouns = profile and ACC_SocialTrim(profile.pronouns, 32) or ""
+        socialViewerStatus.Text = name .. "  |  UserId: " .. userId .. (pronouns ~= "" and ("  |  " .. pronouns) or "") .. "\n" .. (about ~= "" and about or "Bu kullanıcı henüz biyografi eklememiş.")
+    end)
+end
+ACC_SocialLoadOwnProfile()
+-- Sosyal bölümünün yardımcılarını Forumlar bölümüne aktar.
+_G.ACC_SocialMakeLabel = ACC_SocialMakeLabel
+_G.ACC_SocialMakeInput = ACC_SocialMakeInput
+_G.ACC_SocialMakeButton = ACC_SocialMakeButton
+_G.ACC_SocialAccent = ACC_SocialAccent
+
+end -- ACC SOCIAL EDITOR scope
+
+do -- ACC FORUMS scope
+local ACC_ForumThreads = {}
+local ACC_SelectedForumId = nil
+local ACC_ForumReplyTarget = nil
+
+local ACC_SocialMakeLabel = _G.ACC_SocialMakeLabel
+local ACC_SocialMakeInput = _G.ACC_SocialMakeInput
+local ACC_SocialMakeButton = _G.ACC_SocialMakeButton
+local ACC_SocialAccent = _G.ACC_SocialAccent
+local ACC_SocialTrim = _G.ACC_SocialTrim
+local ACC_SocialImage = _G.ACC_SocialImage
+-- Forum list and thread view.
+local forumTitle = ACC_SocialMakeLabel(tabForum, "ACC TOPLULUK FORUMLARI", 30, true)
+forumTitle.LayoutOrder = 1
+local forumStatus = ACC_SocialMakeLabel(tabForum, "Forum başlıkları yükleniyor...", 28, false)
+forumStatus.LayoutOrder = 2
+local forumNewTitle = ACC_SocialMakeInput(tabForum, "Yeni konu başlığı", 38, false); forumNewTitle.LayoutOrder = 3
+local forumNewBody = ACC_SocialMakeInput(tabForum, "Konunun açıklaması", 76, true); forumNewBody.LayoutOrder = 4
+local forumCategory = "discussion"
+local forumCategoryLabel = ACC_SocialMakeLabel(tabForum, "Kategori: Tartışma", 24, false); forumCategoryLabel.LayoutOrder = 5
+local forumCategoryRow = Instance.new("Frame")
+forumCategoryRow.Size = UDim2.new(1, -16, 0, 38); forumCategoryRow.BackgroundTransparency = 1; forumCategoryRow.LayoutOrder = 6; forumCategoryRow.Parent = tabForum
+local forumDiscussionButton = ACC_SocialMakeButton(forumCategoryRow, "TARTIŞMA", function()
+    forumCategory = "discussion"; forumCategoryLabel.Text = "Kategori: Tartışma"
+end, 110)
+forumDiscussionButton.Position = UDim2.fromOffset(0, 0)
+local forumSuggestionButton = ACC_SocialMakeButton(forumCategoryRow, "ÖNERİ", function()
+    forumCategory = "suggestion"; forumCategoryLabel.Text = "Kategori: Öneri"
+end, 110)
+forumSuggestionButton.Position = UDim2.fromOffset(118, 0)
+local forumCreateButton = ACC_SocialMakeButton(tabForum, "KONU OLUŞTUR", function() end, 145); forumCreateButton.LayoutOrder = 7
+local forumActionsRow = Instance.new("Frame")
+forumActionsRow.Size = UDim2.new(1, -16, 0, 38); forumActionsRow.BackgroundTransparency = 1
+forumActionsRow.LayoutOrder = 8; forumActionsRow.Parent = tabForum
+local forumBackButton = ACC_SocialMakeButton(forumActionsRow, "GERİ DÖN", function() end, 110)
+forumBackButton.Position = UDim2.fromOffset(0, 0)
+local forumRefreshButton = ACC_SocialMakeButton(forumActionsRow, "YENİLE", function() end, 95)
+forumRefreshButton.Position = UDim2.fromOffset(118, 0)
+local forumThreadArea = Instance.new("Frame")
+forumThreadArea.Name = "ACC_ForumThreadArea"
+forumThreadArea.Size = UDim2.new(1, -16, 0, 0)
+forumThreadArea.AutomaticSize = Enum.AutomaticSize.Y
+forumThreadArea.BackgroundTransparency = 1
+forumThreadArea.LayoutOrder = 9
+forumThreadArea.Parent = tabForum
+local forumThreadLayout = Instance.new("UIListLayout")
+forumThreadLayout.Padding = UDim.new(0, 8)
+forumThreadLayout.SortOrder = Enum.SortOrder.LayoutOrder
+forumThreadLayout.Parent = forumThreadArea
+local forumReplyInput = ACC_SocialMakeInput(tabForum, "Yanıtını yaz...", 64, true); forumReplyInput.LayoutOrder = 10
+local forumReplyTargetRow = Instance.new("Frame")
+forumReplyTargetRow.Size = UDim2.new(1, -16, 0, 0)
+forumReplyTargetRow.AutomaticSize = Enum.AutomaticSize.Y
+forumReplyTargetRow.BackgroundTransparency = 1
+forumReplyTargetRow.Visible = false
+forumReplyTargetRow.LayoutOrder = 11
+forumReplyTargetRow.Parent = tabForum
+local forumReplyTargetLabel = ACC_SocialMakeLabel(forumReplyTargetRow, "", 24, false)
+forumReplyTargetLabel.Size = UDim2.new(1, -104, 0, 28)
+forumReplyTargetLabel.TextColor3 = ACC_SocialAccent
+local forumReplyCancelButton = ACC_SocialMakeButton(forumReplyTargetRow, "İPTAL", function() end, 90)
+forumReplyCancelButton.Position = UDim2.new(1, -96, 0, 0)
+local forumReplyButton = ACC_SocialMakeButton(tabForum, "YANIT GÖNDER", function() end, 140); forumReplyButton.LayoutOrder = 12
+local forumSelectedLabel = ACC_SocialMakeLabel(tabForum, "Bir konu seçerek yanıtları görüntüle.", 24, false); forumSelectedLabel.LayoutOrder = 13
+local function ACC_ForumClearCards()
+    for _, child in ipairs(forumThreadArea:GetChildren()) do
+        if child ~= forumThreadLayout then child:Destroy() end
+    end
+end
+local function ACC_ForumClearReplyTarget()
+    ACC_ForumReplyTarget = nil
+    forumReplyTargetRow.Visible = false
+    forumReplyTargetLabel.Text = ""
+end
+local function ACC_ForumSetReplyTarget(reply)
+    ACC_ForumReplyTarget = {
+        id = tonumber(reply.id),
+        name = tostring(reply.displayName or reply.authorName or ("User " .. tostring(reply.userId)))
+    }
+    forumReplyTargetLabel.Text = "Yanıtlanıyor: " .. ACC_ForumReplyTarget.name
+    forumReplyTargetRow.Visible = true
+    forumReplyInput:CaptureFocus()
+end
+forumReplyCancelButton.MouseButton1Click:Connect(ACC_ForumClearReplyTarget)
+forumBackButton.MouseButton1Click:Connect(function()
+    ACC_SelectedForumId = nil
+    ACC_ForumClearReplyTarget()
+    forumReplyInput.Text = ""
+    forumSelectedLabel.Text = "Bir konu seçerek yanıtları görüntüle."
+    _G.ACC_RefreshForums()
+end)
+local function ACC_ForumOpenThread(thread)
+    ACC_SelectedForumId = tonumber(thread.id)
+    ACC_ForumClearReplyTarget()
+    forumSelectedLabel.Text = "Seçili konu: " .. tostring(thread.title or "") .. "\n" .. string.sub(tostring(thread.body or ""), 1, 260)
+    forumStatus.Text = "Yanıtlar yükleniyor..."
+    task.spawn(function()
+        local result = ACC_PresenceRequest("GET", "/social/thread?id=" .. tostring(ACC_SelectedForumId))
+        if not result or type(result.thread) ~= "table" then
+            forumStatus.Text = "Konu yüklenemedi: " .. tostring(result and result.error or "bağlantı hatası")
+            return
+        end
+        ACC_ForumClearCards()
+        local replies = result.replies or {}
+        do -- reply tree/render helpers: keep locals out of the parent scope
+            local children, roots, seen, replyById = {}, {}, {}, {}
+            for _, reply in ipairs(replies) do
+                local id = tonumber(reply.id)
+                if id then
+                    reply.id = id
+                    replyById[id] = reply
+                end
+            end
+            for _, reply in ipairs(replies) do
+                local parentId = tonumber(reply.parentReplyId)
+                if parentId and replyById[parentId] then
+                    children[parentId] = children[parentId] or {}
+                    table.insert(children[parentId], reply)
+                else
+                    table.insert(roots, reply)
+                end
+            end
+            local drawOrder = 0
+            local function drawReply(reply, depth)
+                if seen[reply.id] then return end
+                seen[reply.id] = true
+                drawOrder += 1
+                local indent = math.min(depth, 8) * 16
+                local row = Instance.new("Frame")
+                row.Size = UDim2.new(1, -4 - indent, 0, 76)
+                row.Position = UDim2.fromOffset(indent, 0)
+                row.BackgroundColor3 = Color3.fromRGB(34, 38, 48)
+                row.BorderSizePixel = 0; row.LayoutOrder = drawOrder; row.Parent = forumThreadArea
+                Instance.new("UICorner", row).CornerRadius = UDim.new(0, 8)
+                local authorName = tostring(reply.displayName or reply.authorName or ("User " .. tostring(reply.userId)))
+                local author = Instance.new("TextButton")
+                author.Size = UDim2.new(1, -92, 0, 20); author.Position = UDim2.fromOffset(8, 4)
+                author.BackgroundTransparency = 1; author.Font = Enum.Font.GothamBold
+                author.TextXAlignment = Enum.TextXAlignment.Left; author.TextSize = 11; author.TextColor3 = ACC_SocialAccent
+                author.Text = authorName; author.Parent = row
+                author.MouseButton1Click:Connect(function() _G.ACC_OpenSocialProfile(reply.userId, authorName) end)
+                local replyTo = ACC_SocialMakeButton(row, "YANITLA", function() ACC_ForumSetReplyTarget(reply) end, 76)
+                replyTo.Position = UDim2.new(1, -84, 0, 5); replyTo.TextSize = 10
+                local body = Instance.new("TextLabel")
+                body.Size = UDim2.new(1, -16, 0, 42); body.Position = UDim2.fromOffset(8, 27)
+                body.BackgroundTransparency = 1; body.Font = Enum.Font.Gotham
+                body.TextXAlignment = Enum.TextXAlignment.Left; body.TextYAlignment = Enum.TextYAlignment.Top
+                body.TextWrapped = true; body.TextSize = 11; body.TextColor3 = Color3.fromRGB(220, 225, 235)
+                body.Text = tostring(reply.body or ""); body.Parent = row
+                for _, child in ipairs(children[reply.id] or {}) do drawReply(child, depth + 1) end
+            end
+            for _, reply in ipairs(roots) do drawReply(reply, 0) end
+            for _, reply in ipairs(replies) do drawReply(reply, 0) end
+        end
+        forumStatus.Text = tostring(#replies) .. " yanıt | Konu: " .. tostring(result.thread.title or "")
+    end)
+end
+_G.ACC_RefreshForums = function()
+    forumStatus.Text = "Forum başlıkları yükleniyor..."
+    task.spawn(function()
+        local result, err = ACC_PresenceRequest("GET", "/social/forums?limit=40")
+        if not result or type(result.threads) ~= "table" then
+            forumStatus.Text = "Forum bağlantısı başarısız: " .. tostring(err or (result and result.error) or "Worker yanıt vermedi")
+            return
+        end
+        ACC_ForumThreads = result.threads
+        ACC_ForumClearCards()
+        if #ACC_ForumThreads == 0 then
+            local empty = ACC_SocialMakeLabel(forumThreadArea, "Henüz konu yok. İlk konuyu sen oluştur.", 32, false)
+            empty.Size = UDim2.new(1, -16, 0, 32)
+        end
+        for index, thread in ipairs(ACC_ForumThreads) do
+            local card = Instance.new("Frame")
+            card.Size = UDim2.new(1, -4, 0, 76)
+            card.BackgroundColor3 = Color3.fromRGB(34, 38, 48)
+            card.BorderSizePixel = 0
+            card.LayoutOrder = index
+            card.Parent = forumThreadArea
+            Instance.new("UICorner", card).CornerRadius = UDim.new(0, 9)
+            local avatar = Instance.new("ImageLabel")
+            avatar.Size = UDim2.fromOffset(48, 48); avatar.Position = UDim2.fromOffset(9, 14)
+            avatar.BackgroundColor3 = Color3.fromRGB(50, 55, 66); avatar.BorderSizePixel = 0
+            avatar.Parent = card; Instance.new("UICorner", avatar).CornerRadius = UDim.new(1, 0)
+            local authorId = tostring(thread.userId or "")
+            task.spawn(function()
+                local customAvatar = thread.profileMode == "custom" and ACC_SocialImage(thread.avatarImageId) or ""
+                if customAvatar ~= "" then
+                    avatar.Image = customAvatar
+                else
+                    local numericId = tonumber(authorId)
+                    if numericId then
+                        local ok, imageUrl = pcall(function()
+                            return Players:GetUserThumbnailAsync(numericId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
+                        end)
+                        if ok and avatar.Parent then avatar.Image = imageUrl end
+                    end
+                end
+            end)
+            local authorButton = Instance.new("TextButton")
+            authorButton.Size = UDim2.new(1, -72, 0, 18); authorButton.Position = UDim2.fromOffset(66, 8)
+            authorButton.BackgroundTransparency = 1; authorButton.Font = Enum.Font.GothamBold
+            authorButton.TextSize = 10; authorButton.TextXAlignment = Enum.TextXAlignment.Left
+            authorButton.TextColor3 = ACC_SocialAccent
+            authorButton.Text = tostring(thread.displayName or thread.authorName or ("User " .. authorId))
+            authorButton.Parent = card
+            authorButton.MouseButton1Click:Connect(function() _G.ACC_OpenSocialProfile(authorId, authorButton.Text) end)
+            local open = Instance.new("TextButton")
+            open.Size = UDim2.new(1, -76, 0, 30); open.Position = UDim2.fromOffset(66, 31)
+            open.BackgroundTransparency = 1; open.Font = Enum.Font.GothamBold
+            open.TextSize = 12; open.TextXAlignment = Enum.TextXAlignment.Left
+            open.TextColor3 = Color3.fromRGB(235, 239, 248)
+            open.Text = (thread.category == "suggestion" and "[ÖNERİ] " or "[TARTIŞMA] ") .. tostring(thread.title or "Başlıksız")
+            open.TextTruncate = Enum.TextTruncate.AtEnd; open.Parent = card
+            open.MouseButton1Click:Connect(function() ACC_ForumOpenThread(thread) end)
+        end
+        forumStatus.Text = tostring(#ACC_ForumThreads) .. " konu listelendi."
+    end)
+end
+forumCreateButton.MouseButton1Click:Connect(function()
+    local title = ACC_SocialTrim(forumNewTitle.Text, 90)
+    local body = ACC_SocialTrim(forumNewBody.Text, 1200)
+    if title == "" or body == "" then
+        forumStatus.Text = "Konu oluşturmak için başlık ve açıklama gerekli."
+        return
+    end
+    forumCreateButton.Text = "GÖNDERİLİYOR..."
+    task.spawn(function()
+        local result, err = ACC_PresenceRequest("POST", "/social/forums", {
+            userId = tostring(player.UserId), title = title, body = body, category = forumCategory,
+            authorName = tostring(player.DisplayName or player.Name)
+        })
+        forumCreateButton.Text = "KONU OLUŞTUR"
+        if result and result.ok then
+            forumNewTitle.Text = ""; forumNewBody.Text = ""
+            forumStatus.Text = "Konu oluşturuldu."
+            _G.ACC_RefreshForums()
+        else
+            forumStatus.Text = "Konu oluşturulamadı: " .. tostring(err or (result and result.error) or "Worker hatası")
+        end
+    end)
+end)
+forumReplyButton.MouseButton1Click:Connect(function()
+    local body = ACC_SocialTrim(forumReplyInput.Text, 1200)
+    if not ACC_SelectedForumId then forumStatus.Text = "Önce bir konu seç."; return end
+    if body == "" then forumStatus.Text = "Yanıt boş olamaz."; return end
+    task.spawn(function()
+        local result, err = ACC_PresenceRequest("POST", "/social/reply", {
+            userId = tostring(player.UserId), threadId = ACC_SelectedForumId,
+            body = body, authorName = tostring(player.DisplayName or player.Name),
+            parentReplyId = ACC_ForumReplyTarget and ACC_ForumReplyTarget.id or nil
+        })
+        if result and result.ok then
+            forumReplyInput.Text = ""
+            ACC_ForumClearReplyTarget()
+            local selected
+            for _, thread in ipairs(ACC_ForumThreads) do if tonumber(thread.id) == tonumber(ACC_SelectedForumId) then selected = thread break end end
+            if selected then ACC_ForumOpenThread(selected) end
+            forumStatus.Text = "Yanıt gönderildi."
+        else
+            forumStatus.Text = "Yanıt gönderilemedi: " .. tostring(err or (result and result.error) or "Worker hatası")
+        end
+    end)
+end)
+forumRefreshButton.MouseButton1Click:Connect(function() _G.ACC_RefreshForums() end)
+_G.ACC_RefreshForums()
+
+end -- ACC SOCIAL + FORUMS scope
+
 -- Menü kapatılır, panic kullanılır veya script yeniden yüklenirse kullanıcıyı dizinden hemen kaldır.
 _G.ACC_LeavePresence = function()
     if not ACC_PresenceOptIn then return end
@@ -8077,7 +9016,7 @@ local function ACC_RenderUserDirectory(users)
                 local card = Instance.new("Frame")
                 card.Name = "ACCUser_" .. tostring(userId)
                 -- Kart yüksekliği butonların alt kısmını kesmeyecek şekilde sabitlenir.
-                card.Size = UDim2.new(1, -12, 0, showKick and 174 or (showActions and 158 or 152))
+                card.Size = UDim2.new(1, -12, 0, showKick and 190 or (showActions and 174 or 168))
                 card.BackgroundColor3 = Color3.fromRGB(35, 38, 46)
                 card.BorderSizePixel = 0
                 card.LayoutOrder = 10000 + visibleIndex
@@ -8087,6 +9026,17 @@ local function ACC_RenderUserDirectory(users)
                 cardStroke.Color = isOnline and Color3.fromRGB(77, 145, 111) or Color3.fromRGB(105, 105, 115)
                 cardStroke.Transparency = 0.55
                 cardStroke.Thickness = 1
+                local profileBanner = Instance.new("ImageLabel")
+                profileBanner.Name = "ProfileBanner"
+                profileBanner.Size = UDim2.new(1, -2, 0, 34)
+                profileBanner.Position = UDim2.fromOffset(1, 1)
+                profileBanner.BackgroundColor3 = Color3.fromRGB(42, 48, 60)
+                profileBanner.BackgroundTransparency = 0.25
+                profileBanner.BorderSizePixel = 0
+                profileBanner.ImageTransparency = 0.35
+                profileBanner.ScaleType = Enum.ScaleType.Crop
+                profileBanner.Parent = card
+                Instance.new("UICorner", profileBanner).CornerRadius = UDim.new(0, 8)
 
                 local avatar = Instance.new("ImageLabel")
                 avatar.Name = "Avatar"
@@ -8114,7 +9064,21 @@ local function ACC_RenderUserDirectory(users)
                 nameLabel.TextXAlignment = Enum.TextXAlignment.Left
                 nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
                 nameLabel.Parent = card
-
+                local profileOpen = Instance.new("TextButton")
+                profileOpen.Size = nameLabel.Size
+                profileOpen.Position = nameLabel.Position
+                profileOpen.BackgroundTransparency = 1
+                profileOpen.Text = ""
+                profileOpen.Parent = card
+                profileOpen.MouseButton1Click:Connect(function()
+                    if _G.ACC_OpenSocialProfile then _G.ACC_OpenSocialProfile(userId, displayName) end
+                end)
+                avatar.Active = true
+                avatar.InputBegan:Connect(function(inputObject)
+                    if inputObject.UserInputType == Enum.UserInputType.MouseButton1 and _G.ACC_OpenSocialProfile then
+                        _G.ACC_OpenSocialProfile(userId, displayName)
+                    end
+                end)
                 local gameLabel = Instance.new("TextLabel")
                 gameLabel.Name = "CurrentExperience"
                 gameLabel.Size = UDim2.new(1, -166, 0, 19)
@@ -8170,15 +9134,34 @@ local function ACC_RenderUserDirectory(users)
                 metaLabel.Parent = card
 
                 local statusLabel = Instance.new("TextLabel")
-                statusLabel.Size = UDim2.new(1, -166, 0, 16)
+                statusLabel.Size = UDim2.new(1, -166, 0, 30)
                 statusLabel.Position = UDim2.new(0, 70, 0, 70)
                 statusLabel.BackgroundTransparency = 1
                 statusLabel.Font = Enum.Font.GothamBold
                 statusLabel.Text = isOnline and "● ÇEVRİMİÇİ" or "● ÇEVRİMDIŞI"
                 statusLabel.TextColor3 = isOnline and Color3.fromRGB(105, 210, 145) or Color3.fromRGB(220, 125, 125)
                 statusLabel.TextSize = 9
+                statusLabel.TextWrapped = true
+                statusLabel.TextYAlignment = Enum.TextYAlignment.Top
                 statusLabel.TextXAlignment = Enum.TextXAlignment.Left
                 statusLabel.Parent = card
+                task.spawn(function()
+                    local profile = _G.ACC_SocialFetchProfile(userId)
+                    if profile and card.Parent then
+                        nameLabel.Text = _G.ACC_SocialProfileName(profile, displayName)
+                        local customBio = _G.ACC_SocialTrim(profile.bio, 100)
+                        local customPronouns = _G.ACC_SocialTrim(profile.pronouns, 24)
+                        local detailText = customPronouns ~= "" and (" | " .. customPronouns) or ""
+                        if customBio ~= "" then detailText = detailText .. " | " .. customBio end
+                        statusLabel.Text = (isOnline and "● ÇEVRİMİÇİ" or "● ÇEVRİMDIŞI") .. detailText
+                        if profile.mode == "custom" then
+                            local customAvatar = _G.ACC_SocialImage(profile.avatarImageId)
+                            local customBanner = _G.ACC_SocialImage(profile.bannerImageId)
+                            if customAvatar ~= "" then avatar.Image = customAvatar end
+                            if customBanner ~= "" then profileBanner.Image = customBanner end
+                        end
+                    end
+                end)
 
                 local function makeSmallButton(buttonText, position, width, color, callback)
                     local button = Instance.new("TextButton")
@@ -8196,20 +9179,20 @@ local function ACC_RenderUserDirectory(users)
                     return button
                 end
 
-                makeSmallButton("ID KOPYALA", UDim2.new(0, 70, 0, 87), 82, Color3.fromRGB(65, 72, 86), function()
+                makeSmallButton("ID KOPYALA", UDim2.new(0, 70, 0, 103), 82, Color3.fromRGB(65, 72, 86), function()
                     local copied = false
                     pcall(function() if setclipboard then setclipboard(tostring(userId)); copied = true end end)
                     if not copied then pcall(function() if toclipboard then toclipboard(tostring(userId)); copied = true end end) end
                     notify("Kullanıcılar", copied and "UserId panoya kopyalandı." or "Pano kopyalama bu executor'da desteklenmiyor.")
                 end)
-                makeSmallButton("PROFİL LİNKİ", UDim2.new(0, 158, 0, 87), 92, Color3.fromRGB(65, 72, 86), function()
+                makeSmallButton("PROFİL LİNKİ", UDim2.new(0, 158, 0, 103), 92, Color3.fromRGB(65, 72, 86), function()
                     local profileUrl = "https://www.roblox.com/users/" .. tostring(userId) .. "/profile"
                     local copied = false
                     pcall(function() if setclipboard then setclipboard(profileUrl); copied = true end end)
                     if not copied then pcall(function() if toclipboard then toclipboard(profileUrl); copied = true end end) end
                     notify("Kullanıcılar", copied and "Roblox profil bağlantısı kopyalandı." or profileUrl)
                 end)
-                makeSmallButton("OYUN LOGLARI", UDim2.new(0, 70, 0, 116), 180, Color3.fromRGB(73, 82, 103), function()
+                makeSmallButton("OYUN LOGLARI", UDim2.new(0, 70, 0, 132), 180, Color3.fromRGB(73, 82, 103), function()
                     ACC_OpenGameLogs(userId, displayName)
                 end)
 
@@ -21221,9 +22204,19 @@ end
 
 do
 _ACCLibrary = {}
-tDScripts.Btn.Visible = false
-_ACCLibrary.scriptLibrary, _ACCLibrary.scriptLibraryData = CreateTab("Scriptler")
-_ACCLibrary.scriptLibraryData.Btn.LayoutOrder = 12
+-- FIX: ikinci CreateTab("Scriptler") sekmeleri birleştirip bozuyordu. Mevcut tabScripts kullanılır.
+_ACCLibrary.scriptLibrary = tabScripts
+_ACCLibrary.scriptLibraryData = tDScripts
+if tDScripts and tDScripts.Btn then
+    tDScripts.Btn.Visible = true
+    tDScripts.Btn.LayoutOrder = 12
+end
+-- Eski liste UI kalıntılarını temizle; absolute library layout ile çakışmasın
+for _, child in ipairs(tabScripts:GetChildren()) do
+    if not child:IsA("UIListLayout") and not child:IsA("UIPadding") then
+        pcall(function() child:Destroy() end)
+    end
+end
 _ACCLibrary.oldScriptLayout = _ACCLibrary.scriptLibrary:FindFirstChildOfClass("UIListLayout")
 if _ACCLibrary.oldScriptLayout then _ACCLibrary.oldScriptLayout:Destroy() end
 _ACCLibrary.scriptLibrary.CanvasSize = UDim2.new(0, 0, 0, 610)
