@@ -1,3 +1,5 @@
+print(loadloadload oldu hocam)
+print(sistemler hazır)
 -- noo hocam noo ya
 
 
