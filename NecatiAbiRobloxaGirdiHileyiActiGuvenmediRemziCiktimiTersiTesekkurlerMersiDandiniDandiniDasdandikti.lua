@@ -1,7 +1,6 @@
 -- no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no no 
 print([[
-   
-ACC HUB ÇALIŞIYOR
+   ACC HUB ÇALIŞIYOR
    
 ██████████████▓▓▓▓     ██████████████▓▓▓▓    ▓█████████████▓▓▓▓
 ▓██████████████████    ▓█████████████████▓    ██████████████████
