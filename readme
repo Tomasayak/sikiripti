@@ -1,4 +1,3 @@
--- [[ ϟϟ ACC HUB // COMMAND CENTER EDITION ϟϟ ]] --
 
 UIS = game:GetService("UserInputService")
 TweenService = game:GetService("TweenService")
@@ -9,9 +8,6 @@ HttpService = game:GetService("HttpService")
 TeleportService = game:GetService("TeleportService")
 TextChatService = game:GetService("TextChatService")
 
--- ACC AUTO FPS UNLOCKER
--- Executor destekliyorsa FPS sınırını 1000'e ayarlar ve script açık kaldığı sürece
--- periyodik olarak yeniden uygular. Gerçek FPS donanım/oyun yüküne bağlıdır.
 _G.ACC_AutoFPSUnlockerToken = (_G.ACC_AutoFPSUnlockerToken or 0) + 1
 local ACC_AutoFPSUnlockerToken = _G.ACC_AutoFPSUnlockerToken
 local ACC_FPSUnlockerAvailable = type(setfpscap) == "function"
@@ -27,10 +23,8 @@ task.spawn(function()
         task.wait(8)
     end
 end)
--- LocalPlayer bazı istemcilerde script ilk çalıştığında henüz hazır olmayabilir.-
 player = Players.LocalPlayer or Players.PlayerAdded:Wait()
 
--- Önceki çalıştırmadan kalan arayüzleri/bağlantıları temizle; çift yükleme bellek ve FPS çökmesine yol açabilir.
 pcall(function()
     if type(_G.ananistancommandcenterCleanup) == "function" then
         _G.ananistancommandcenterCleanup()
@@ -52,7 +46,6 @@ pcall(function()
     end
 end)
 
--- ACC HUB: kalıcı kullanıcı dizini izni + dil tercihi. İzin sürümü değişirse tekrar sorulur.
 local ACC_CONSENT_FILE = "ACC_PRESENCE_CONSENT_V2.txt"
 local ACC_LANGUAGE_FILE = "ACC_LANGUAGE_V1.txt"
 local ACC_Language = "Türkçe"
@@ -221,18 +214,13 @@ if ACC_HasSavedConsent() then
 else
     ACC_ConsentAcceptedThisRun = ACC_ShowPresenceConsent()
     if not ACC_ConsentAcceptedThisRun then return end
-    -- If executor file APIs are unavailable, the session still works but consent cannot persist across executions.
     ACC_SaveConsent()
 end
 if not ACC_ConsentAcceptedThisRun then return end
 _G.ACC_PresenceConsentAccepted = true
 
--- Kullanıcı dizini izni bu cihazda kaydedildi; presence kaydı aşağıdaki modülde başlatılır.
 
--- Başlangıçta kullanılmayan HTTP isteği kaldırıldı.
--- Gereksiz ağ beklemesi ve executor yükü oluşturuyordu.
 
--- [[ ϟϟ ACC HUB INTRO // OVERDRIVE v2 (legacy, inactive) ]] --
 function accShowIntroLegacy()
     local parentGui = CoreGui
     pcall(function() parentGui = game:GetService("CoreGui") end)
@@ -605,7 +593,6 @@ function accShowIntroLegacy()
     pcall(function() gui:Destroy() end)
 end
 
--- [[ ACC HUB INTRO // NEON GATE v3 (legacy, inactive) ]] --
 function accShowIntroLegacyV3()
     local gui = Instance.new("ScreenGui")
     gui.Name = "ACC_NeonGateIntro"
@@ -671,7 +658,6 @@ function accShowIntroLegacyV3()
     pcall(function() gui:Destroy() end)
 end
 
--- [[ ACC HUB INTRO // SIGNAL VAULT v4 (legacy, inactive) ]] --
 function accShowIntroLegacyV4()
     local gui = Instance.new("ScreenGui")
     gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset = "ACC_SignalVault", false, true
@@ -719,7 +705,6 @@ function accShowIntroLegacyV4()
     task.wait(.48); pcall(function() gui:Destroy() end)
 end
 
--- [[ ACC HUB INTRO // NIGHT DRIVE v5 (legacy, inactive) ]] --
 function accShowIntroLegacyV5()
     local gui = Instance.new("ScreenGui")
     gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset = "ACC_NightDriveIntro", false, true
@@ -776,7 +761,6 @@ function accShowIntroLegacyV5()
     task.wait(.42); pcall(function() gui:Destroy() end)
 end
 
--- [[ ϟϟ ACC HUB // FULLSCREEN INTRO v6 — COMMAND CENTER ϟϟ ]] --
 ACC_ENABLE_FULLSCREEN_INTRO = false
 
 function accShowFullscreenIntro()
@@ -795,7 +779,6 @@ function accShowFullscreenIntro()
     end
     if not gui.Parent then return end
 
-    -- Intro boyunca çalacak açılış sesi
     local introSound
     pcall(function()
         introSound = Instance.new("Sound")
@@ -965,16 +948,13 @@ function accShowFullscreenIntro()
     finish()
 end
 
--- [[ SINGLETON: AYNI SCRIPTİN ÖNCEKİ KOPYASINI KAPAT ]] --
 if type(_G.ananistancommandcenterCleanup) == "function" then
     pcall(_G.ananistancommandcenterCleanup)
 end
 
--- [[ SCOPING İÇİN GEREKLİ ÖN TANIMLAMALAR ]] --
 bgImageLabel = nil
 blurOverlay = nil
 
--- [[ ORİJİNAL TÜM FONKSİYONLAR ]] --
 
 parachuteEnabled = false
 parachuteConnection = nil
@@ -1268,7 +1248,6 @@ function buildESP(target, useChams)
                 dl.TextColor3 = espColor; dl.Visible = true
             else dl.Visible = false end
         end
-        -- ESP Duvar Kontrolü emojileri (sabit konum; kaldırılınca diğeri kaymaz)
         local wallTop = obj.billboard:FindFirstChild("WALL_TOP")
         local wallBot = obj.billboard:FindFirstChild("WALL_BOT")
         if wallTop and wallBot then
@@ -1285,7 +1264,6 @@ function buildESP(target, useChams)
                 elseif aimPart == "HumanoidRootPart" and hrpVis and not headVis then
                     showBot = false
                 end
-                -- Her iki parça da görünürse emojileri gizle
                 if headVis and hrpVis then
                     showTop = false
                     showBot = false
@@ -1583,7 +1561,6 @@ function runSpiderWeb2()
         if rsConn then rsConn:Disconnect(); rsConn = nil end
     end)
 end
--- [[ OYUNCU / ULAŞIM EKSTRA SİSTEMLERİ ]]
 movementWalkSpeed = 16
 movementJumpPower = 50
 movementGravity = workspace.Gravity
@@ -1610,7 +1587,6 @@ function getCharacterRoot()
 end
 
 
--- [[ KOSATKA / PERİSKOP MODU ]] --
 kosatkaEnabled = false
 kosatkaConn = nil
 kosatkaSavedCollision = {}
@@ -2049,7 +2025,6 @@ player.CharacterAdded:Connect(function(char)
     end
 end)
 
--- [[ TEMA SİSTEMİ VERİ YAPISI (TOPLAM 20 BENZERSİZ TEMA) ]] --
 
 themeData = {
   ["ϟϟ Theme"] = {
@@ -2274,8 +2249,6 @@ function applyTheme(themeName)
     if not cfg then return end
     currentTheme = themeName
 
-    -- Preset seçimleri Custom Designer'a başlangıç değerlerini aktarır.
-    -- Custom Designer'ın kendi değerleri ise özel olarak korunur.
     if themeName ~= "Custom Designer" then
         local custom = themeData["Custom Designer"]
         if custom then
@@ -2345,10 +2318,6 @@ function applyTheme(themeName)
         end
     end
 
-    -- TOP BAR COLOR FIX:
-    -- Eski gradient topbar rengini MainBG ve Accent ile karıştırdığı için
-    -- seçilen tema rengi ekranda farklı/siyaha yakın görünüyordu.
-    -- Üst şerit artık her noktada doğrudan TopbarBG rengini kullanır.
     local topMid = top
     local topDark = top
     if topbar then
@@ -2364,7 +2333,6 @@ function applyTheme(themeName)
             ColorSequenceKeypoint.new(1, top)
         })
     end
-    -- Header dekoru her preset'te aynı aktif paletten türetilir.
     if topAccentGradient then
         local accentGradient = topAccentGradient:FindFirstChildOfClass("UIGradient")
         if accentGradient then
@@ -2435,7 +2403,6 @@ function applyTheme(themeName)
         end
     end
 
-    -- Sol sekme paneli de artık aktif temanın parçası.
     if tabNav and tabNav.Parent then
         tween(tabNav, {
             BackgroundColor3 = top,
@@ -2451,8 +2418,6 @@ function applyTheme(themeName)
         end
     end
 
-    -- Sekmelerde siyah sabit renk kullanılmaz; seçili/hover/normal durumları
-    -- aynı tema paletinden üretilir. Yazı rengi hover sırasında değiştirilmez.
     for _, item in ipairs(registry.TabBtns or {}) do
         local btn = item.Btn
         local indicator = item.Indicator
@@ -2484,11 +2449,16 @@ function applyTheme(themeName)
 
     for _, parts in ipairs(registry.TabIcons or {}) do
         for _, part in ipairs(parts) do
-            if part and part.Parent then tween(part, {BackgroundColor3 = accent}) end
+            if part and part.Parent then
+                if part:IsA("ImageLabel") then
+                    tween(part, {ImageColor3 = Color3.fromRGB(255, 255, 255)})
+                else
+                    tween(part, {BackgroundColor3 = accent})
+                end
+            end
         end
     end
 
-    -- Tema dışı dekoratif katmanlar da ana palete bağlanır.
     if headerAccent then tween(headerAccent, {BackgroundColor3 = accent}) end
     if headerDivider then tween(headerDivider, {BackgroundColor3 = accent}) end
     if ambientWash then tween(ambientWash, {BackgroundColor3 = main}) end
@@ -2500,7 +2470,6 @@ function applyTheme(themeName)
     if ambientLayer then ambientLayer.Visible = true end
 end
 
--- [[ YENİ UI - SMOOTH, COOL, KAPANMA SORUNU ÇÖZÜLDÜ, SİMGELER GÜNCELLENDİ ]] --
 
 screenGui = Instance.new("ScreenGui")
 screenGui.Name = "ananistancommandcenterUI"
@@ -2576,7 +2545,6 @@ mainFrame.ClipsDescendants = true
 mainFrame.Active = true
 mainFrame.BorderSizePixel = 0
 mainFrame.Parent = screenGui
--- Intro görevi başlayana kadar hub hiçbir karede görünmez.
 mainFrame.Visible = false
 registerObj(mainFrame, "MainBG")
 
@@ -2598,6 +2566,45 @@ bgImageLabel.ImageTransparency = 1
 bgImageLabel.ScaleType = Enum.ScaleType.Crop
 bgImageLabel.ZIndex = 2
 bgImageLabel.Parent = mainFrame
+
+local ACC_FlagBackgroundEnabled = true
+local ACC_FlagBackgroundSettingsFile = "ACC_FLAG_BACKGROUND_V1.txt"
+mainFrame:SetAttribute("ACC_FlagProminence", 60)
+pcall(function()
+    if type(isfile) == "function" and type(readfile) == "function"
+        and isfile(ACC_FlagBackgroundSettingsFile) then
+        local savedFlagSettings = tostring(readfile(ACC_FlagBackgroundSettingsFile))
+        ACC_FlagBackgroundEnabled = string.sub(savedFlagSettings, 1, 1) ~= "0"
+        local savedProminence = tonumber(string.match(savedFlagSettings, "|(%d+)"))
+        if savedProminence then
+            mainFrame:SetAttribute("ACC_FlagProminence", math.clamp(savedProminence, 0, 100))
+        end
+    end
+end)
+
+local ACC_FlagBackground = Instance.new("ImageLabel")
+ACC_FlagBackground.Name = "ACC_AnanistanFlagBackground"
+ACC_FlagBackground.BackgroundTransparency = 1
+ACC_FlagBackground.BorderSizePixel = 0
+ACC_FlagBackground.Size = UDim2.new(1.25, 0, 1, 0)
+ACC_FlagBackground.Position = UDim2.new(-0.125, 0, 0, 0)
+ACC_FlagBackground.Image = "rbxthumb://type=Asset&id=94150662951229&w=420&h=420"
+ACC_FlagBackground.ImageTransparency = 1 - ((mainFrame:GetAttribute("ACC_FlagProminence") or 60) / 100)
+ACC_FlagBackground.ScaleType = Enum.ScaleType.Crop
+ACC_FlagBackground.ZIndex = 2
+ACC_FlagBackground.Visible = ACC_FlagBackgroundEnabled
+ACC_FlagBackground.Parent = mainFrame
+
+local ACC_FlagBackgroundTween
+if ACC_FlagBackgroundEnabled then
+    ACC_FlagBackgroundTween = TweenService:Create(
+        ACC_FlagBackground,
+        TweenInfo.new(42, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, true),
+        {Position = UDim2.new(-0.025, 0, 0, 0)}
+    )
+    ACC_FlagBackgroundTween:Play()
+end
+
 
 blurOverlay = Instance.new("Frame")
 blurOverlay.Name = "BlurOverlay"
@@ -2665,7 +2672,6 @@ ambientTopLine.BorderSizePixel = 0
 ambientTopLine.ZIndex = 4
 ambientTopLine.Parent = ambientLayer
 
--- [[ ACC GLASSMORPHISM // MULTI-LAYER FROSTED PANELS ]] --
 glassFrost = Instance.new("Frame")
 glassFrost.Name = "ACC_GlassFrost"
 glassFrost.Size = UDim2.new(1, -28, 1, -126)
@@ -2728,7 +2734,6 @@ chipGrad.Transparency = NumberSequence.new({
 })
 chipGrad.Parent = glassChip
 
--- [[ ACC GLASSMORPHISM // MULTI-LAYERED SURFACES ]] --
 glassSheen = Instance.new("Frame")
 glassSheen.Name = "ACC_GlassSheen"
 glassSheen.Size = UDim2.fromScale(1, 1)
@@ -2801,7 +2806,6 @@ imgCorner.CornerRadius = UDim.new(0, 22)
 overlayCorner = Instance.new("UICorner", blurOverlay)
 overlayCorner.CornerRadius = UDim.new(0, 22)
 
--- BlurEffect kullanılmıyor; her zaman 0 olan Lighting efekti gereksizdi.
 blurEffect = nil
 
 blurHolder = Instance.new("Frame")
@@ -2845,8 +2849,6 @@ shadow.ZIndex = -1
 
 topbar = Instance.new("Frame", mainFrame)
 topbar.Size = UDim2.new(1, 0, 0, 72)
--- Topbar tek bir düz yüzeydir. Eski alt kaplama (topFix) ve UIGradient
--- üst/alt bölgelerde farklı renkler oluşturarak barı ortadan bölüyordu.
 topbar.BackgroundColor3 = Color3.fromRGB(12, 16, 24)
 topbar.BackgroundTransparency = 0
 topbar.BorderSizePixel = 0
@@ -2887,7 +2889,6 @@ brandGlyph.TextColor3 = Color3.fromRGB(9, 13, 20)
 brandGlyph.Font = Enum.Font.GothamBlack
 brandGlyph.TextSize = 19
 brandGlyph.ZIndex = 8
--- Sol üstteki gri kare/daire markası kaldırıldı; başlık sola hizalandı.
 brandTile:Destroy()
 
 headerSub = Instance.new("TextLabel", topbar)
@@ -2960,7 +2961,6 @@ headerDivider.BackgroundTransparency = 0.65
 headerDivider.BorderSizePixel = 0
 headerDivider.ZIndex = 8
 
--- [[ ACC LAYERED DESIGN // DEPTH + GRADIENT BORDERS + FLOATING CHIPS ]] --
 depthShadowA = Instance.new("Frame")
 depthShadowA.Name = "ACC_DepthShadowA"
 depthShadowA.Size = UDim2.new(1, 0, 1, 0)
@@ -3005,14 +3005,9 @@ topAccentGrad.Transparency = NumberSequence.new({
 })
 topAccentGrad.Parent = topAccentGradient
 
--- V2 / LIVE dekoratif rozetleri kaldırıldı.
 
 accMotionMultiplier = 1
--- Kullanıcının seçtiği ölçek açılış/kapanış tween'lerinden bağımsız tutulur.
--- Böylece Insert ile tekrar açıldığında slider değeri sıfırlanmaz.
 menuUserScale = 1
--- Bir objede yeni animasyon başladığında önceki tween iptal edilir.
--- Böylece eski tab hover rengi, başka bir sekmeye geçtikten sonra geri yazılamaz.
 local ACC_ActiveTweens = setmetatable({}, {__mode = "k"})
 function smoothTween(obj, props, duration)
     if not obj then return end
@@ -3033,10 +3028,10 @@ closeBtn = Instance.new("TextButton", topbar)
 closeBtn.Name = "ACC_CloseButton"
 closeBtn.Size = UDim2.new(0, 42, 0, 38)
 closeBtn.Position = UDim2.new(1, -50, 0, 17)
-closeBtn.BackgroundColor3 = Color3.fromRGB(42, 22, 28)
+closeBtn.BackgroundColor3 = Color3.fromRGB(38, 42, 50)
 closeBtn.BackgroundTransparency = 0.12
 closeBtn.Text = ""
-closeBtn.TextColor3 = Color3.fromRGB(255, 132, 145)
+closeBtn.TextColor3 = Color3.fromRGB(225, 228, 235)
 closeBtn.TextSize = 29
 closeBtn.Font = Enum.Font.GothamMedium
 closeBtn.AutoButtonColor = false
@@ -3044,7 +3039,7 @@ closeBtn.ZIndex = 9
 closeBtn:SetAttribute("IsCloseButton", true)
 Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 11)
 closeStroke = Instance.new("UIStroke", closeBtn)
-closeStroke.Color = Color3.fromRGB(255, 100, 120)
+closeStroke.Color = Color3.fromRGB(145, 153, 168)
 closeStroke.Transparency = 0.72
 closeStroke.Thickness = 1
 
@@ -3054,39 +3049,23 @@ menuScale.Name = "ACC_MenuScale"
 menuScale.Scale = menuUserScale
 menuScale.Parent = mainFrame
 
--- Referanstaki ACC işareti: metin/emoji değil, ayrı çizgi parçalarından çizilir.
-local function accLogoStroke(parent, size, position, rotation)
-    local line = Instance.new("Frame")
-    line.AnchorPoint = Vector2.new(0.5, 0.5)
-    line.Size = size
-    line.Position = position
-    line.Rotation = rotation or 0
-    line.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    line.BorderSizePixel = 0
-    line.ZIndex = 10
-    line.Parent = parent
-    return line
-end
-local accCloseMark = Instance.new("Frame")
-accCloseMark.Name = "ACC_LineLogo"
-accCloseMark.Size = UDim2.fromOffset(27, 29)
+closeBtn.Size = UDim2.new(0, 54, 0, 48)
+closeBtn.Position = UDim2.new(1, -64, 0, 12)
+
+local accCloseMark = Instance.new("ImageLabel")
+accCloseMark.Name = "ACC_CloseIcon"
+accCloseMark.BackgroundTransparency = 1
+accCloseMark.BorderSizePixel = 0
+accCloseMark.Size = UDim2.fromOffset(42, 42)
 accCloseMark.Position = UDim2.new(0.5, 0, 0.5, 0)
 accCloseMark.AnchorPoint = Vector2.new(0.5, 0.5)
-accCloseMark.BackgroundTransparency = 1
-accCloseMark.ZIndex = 10
+accCloseMark.Image = "rbxthumb://type=Asset&id=126019168353254&w=150&h=150"
+accCloseMark.ImageColor3 = Color3.fromRGB(255, 255, 255)
+accCloseMark.ImageTransparency = 0
+accCloseMark.ScaleType = Enum.ScaleType.Fit
+accCloseMark.ZIndex = 11
+accCloseMark.Active = false
 accCloseMark.Parent = closeBtn
--- Referanstaki sembol: üç üst sütun, tam orta şerit, tek orta gövde ve alt kaide.
--- Keskin kenarlar referanstaki piksel formunu küçük butonda da korur.
-accLogoStroke(accCloseMark, UDim2.fromOffset(4, 12), UDim2.new(0.17, 0, 0.31, 0), 0)
-accLogoStroke(accCloseMark, UDim2.fromOffset(4, 12), UDim2.new(0.50, 0, 0.31, 0), 0)
-accLogoStroke(accCloseMark, UDim2.fromOffset(4, 12), UDim2.new(0.83, 0, 0.31, 0), 0)
-accLogoStroke(accCloseMark, UDim2.fromOffset(24, 4), UDim2.new(0.50, 0, 0.52, 0), 0)
-accLogoStroke(accCloseMark, UDim2.fromOffset(4, 10), UDim2.new(0.50, 0, 0.75, 0), 0)
-accLogoStroke(accCloseMark, UDim2.fromOffset(19, 4), UDim2.new(0.50, 0, 0.95, 0), 0)
--- Üst kapaklar özellikle düz bırakıldı.
-accLogoStroke(accCloseMark, UDim2.fromOffset(6, 2), UDim2.new(0.17, 0, 0.08, 0), 0)
-accLogoStroke(accCloseMark, UDim2.fromOffset(6, 2), UDim2.new(0.50, 0, 0.08, 0), 0)
-accLogoStroke(accCloseMark, UDim2.fromOffset(6, 2), UDim2.new(0.83, 0, 0.08, 0), 0)
 
 function playCloseAnimation()
     if isClosing or not screenGui.Enabled or not mainFrame.Visible then return end
@@ -3096,7 +3075,7 @@ function playCloseAnimation()
     mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
     mainFrame.Position = center
 
-    smoothTween(closeBtn, {BackgroundColor3 = Color3.fromRGB(75, 27, 39)}, 0.08)
+    smoothTween(closeBtn, {BackgroundColor3 = Color3.fromRGB(52, 58, 69)}, 0.08)
     smoothTween(menuScale, {Scale = 0.035}, 0.32)
     pcall(function()
         if blurEffect then
@@ -3119,7 +3098,7 @@ function playCloseAnimation()
         topbar.BackgroundTransparency = 0
         silverStroke.Transparency = 0.34
         menuScale.Scale = menuUserScale
-        closeBtn.BackgroundColor3 = Color3.fromRGB(42, 22, 28)
+        closeBtn.BackgroundColor3 = Color3.fromRGB(38, 42, 50)
         if glassFrost then glassFrost.BackgroundTransparency = 0.94 end
         if glassSpecular then glassSpecular.BackgroundTransparency = 0.55; glassSpecular.Position = UDim2.new(0.08, 0, 0, 92) end
         if glassChip then glassChip.BackgroundTransparency = 0.85 end
@@ -3154,44 +3133,61 @@ end)
 paletteTopButton.MouseEnter:Connect(function() smoothTween(paletteTopButton, {BackgroundColor3 = Color3.fromRGB(42, 59, 83)}, 0.12) end)
 paletteTopButton.MouseLeave:Connect(function() smoothTween(paletteTopButton, {BackgroundColor3 = Color3.fromRGB(23, 31, 45)}, 0.14) end)
 closeBtn.MouseEnter:Connect(function()
-    smoothTween(closeBtn, {BackgroundColor3 = Color3.fromRGB(75, 27, 39)}, 0.14)
+    smoothTween(closeBtn, {BackgroundColor3 = Color3.fromRGB(52, 58, 69)}, 0.14)
     smoothTween(closeStroke, {Transparency = 0.28}, 0.14)
 end)
 closeBtn.MouseLeave:Connect(function()
-    smoothTween(closeBtn, {BackgroundColor3 = Color3.fromRGB(42, 22, 28)}, 0.16)
+    smoothTween(closeBtn, {BackgroundColor3 = Color3.fromRGB(38, 42, 50)}, 0.16)
     smoothTween(closeStroke, {Transparency = 0.72}, 0.16)
 end)
 
--- Küçültme düğmesi kaldırıldı; pencere tek boyutlu ana görünümde kalır.
 
 
 _G.ACC_FreeDesignMode = false
-dragging = false
+local dragging = false
+local dragStart = nil
+local startPos = nil
+local dragStartAbsoluteSize = nil
+local dragTouchInput = nil
+
 topbar.InputBegan:Connect(function(input)
     if _G.ACC_FreeDesignMode then return end
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
         dragging = true
         dragStart = input.Position
         startPos = mainFrame.Position
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then dragging = false end
-        end)
-    end
-end)
-topbar.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-        dragInput = input
-    end
-end)
-UIS.InputChanged:Connect(function(input)
-    if input == dragInput and dragging and not _G.ACC_FreeDesignMode then
-        local delta = input.Position - dragStart
-        mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-        updateBlur()
+        dragStartAbsoluteSize = mainFrame.AbsoluteSize
+        dragTouchInput = input.UserInputType == Enum.UserInputType.Touch and input or nil
     end
 end)
 
--- Windows'taki pencere gibi sağ alt köşeden boyutlandırma.
+UIS.InputChanged:Connect(function(input)
+    if not dragging or _G.ACC_FreeDesignMode then return end
+    if input.UserInputType ~= Enum.UserInputType.MouseMovement then return end
+
+    local delta = input.Position - dragStart
+    if dragStartAbsoluteSize then
+        mainFrame.Size = UDim2.fromOffset(dragStartAbsoluteSize.X, dragStartAbsoluteSize.Y)
+    end
+    mainFrame.Position = UDim2.new(
+        startPos.X.Scale,
+        startPos.X.Offset + delta.X,
+        startPos.Y.Scale,
+        startPos.Y.Offset + delta.Y
+    )
+    updateBlur()
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or (dragTouchInput and input == dragTouchInput) then
+        dragging = false
+        dragStart = nil
+        startPos = nil
+        dragStartAbsoluteSize = nil
+        dragTouchInput = nil
+    end
+end)
+
 local resizeGrip = Instance.new("TextButton", mainFrame)
 resizeGrip.Name = "ACC_ResizeGrip"
 resizeGrip.Size = UDim2.fromOffset(22, 22)
@@ -3199,7 +3195,6 @@ resizeGrip.Position = UDim2.new(1, -2, 1, -2)
 resizeGrip.AnchorPoint = Vector2.new(1, 1)
 resizeGrip.BackgroundTransparency = 1
 resizeGrip.BorderSizePixel = 0
--- Tutma alanı çalışır ama köşede taşan/şeffaf bir ikon görünmez.
 resizeGrip.Text = ""
 resizeGrip.TextTransparency = 1
 resizeGrip.Font = Enum.Font.GothamBold
@@ -3327,9 +3322,6 @@ fpsConnection = RunService.Heartbeat:Connect(function(dt)
     end
 end)
 
--- [[ ACC PANIC MODE // FPS GUARD + RESTORE ]] --
--- Roblox LocalScripts cannot force the client's global Graphics Quality slider. This guard
--- temporarily disables expensive visual effects and restores their exact prior states.
 ACC_Panic = {active = false, lowTime = 0, recoverTime = 0, saved = {}, connection = nil}
 ACC_SetPanicMode = function(enabled)
     if ACC_Panic.active == enabled then return end
@@ -3390,7 +3382,6 @@ contentArea.BackgroundTransparency = 1
 contentArea.ClipsDescendants = true
 contentArea.ZIndex = 5
 
--- [[ LAYERED DESIGN: content overlay (glass) + side overlay ]] --
 sideOverlay = Instance.new("Frame")
 sideOverlay.Name = "ACC_SideOverlay"
 sideOverlay.Size = tabNav.Size
@@ -3399,8 +3390,6 @@ sideOverlay.BackgroundColor3 = Color3.new(1, 1, 1)
 sideOverlay.BackgroundTransparency = 1
 sideOverlay.BorderSizePixel = 0
 sideOverlay.ZIndex = 5
--- Sidebar overlay ScrollingFrame icinde olursa UIListLayout bunu tam ekranlik bir tab gibi sayar ve butonlari asagi iter.
--- Overlay artik ana frame uzerinde ayri katmanda; tab listesinin layoutunu etkilemez.
 sideOverlay.Parent = mainFrame
 local sideOverlayGrad = Instance.new("UIGradient", sideOverlay)
 sideOverlayGrad.Rotation = 90
@@ -3443,8 +3432,6 @@ tabs = {}
 activeTab = nil
 tabSwitchToken = 0
 
--- Custom tab glyphs: 20x20 vector-like line art built from UI Frames.
--- All coordinates are local to the icon holder; no glyph relies on text glyphs or emoji.
 local ACC_TabGlyphShapes = {
     ["Ana Sayfa"] = { {"l",10,2,17,8},{"l",17,8,17,18},{"l",17,18,3,18},{"l",3,18,3,8},{"l",3,8,10,2},{"l",8,18,8,12},{"l",8,12,12,12},{"l",12,12,12,18} },
     ["Oyuncu"] = { {"o",10,6,3},{"l",4,19,5,15},{"l",5,15,8,12},{"l",8,12,12,12},{"l",12,12,15,15},{"l",15,15,16,19},{"l",4,19,16,19} },
@@ -3465,7 +3452,6 @@ local ACC_TabGlyphShapes = {
     ["Stil"] = { {"l",3,17,5,5},{"l",5,5,10,2},{"l",10,2,15,5},{"l",15,5,17,17},{"l",17,17,3,17},{"l",6,12,14,12},{"l",8,15,12,15} }
 }
 
--- Fully local icon set: no emoji, Unicode characters, image assets or copied glyphs.
 local function ACC_CreateTabGlyph(button, name)
     local holder = Instance.new("Frame")
     holder.Name = "ACC_CustomTabIcon"
@@ -3553,8 +3539,8 @@ function CreateTab(name)
     local tabLabel = Instance.new("TextLabel")
     tabLabel.Name = "TabTitle"
     tabLabel.BackgroundTransparency = 1
-    tabLabel.Position = UDim2.new(0, 31, 0, 0)
-    tabLabel.Size = UDim2.new(1, -39, 1, 0)
+    tabLabel.Position = UDim2.new(0, 38, 0, 0)
+    tabLabel.Size = UDim2.new(1, -46, 1, 0)
     tabLabel.Font = Enum.Font.GothamMedium
     tabLabel.Text = name
     tabLabel.TextSize = 14
@@ -3566,18 +3552,63 @@ function CreateTab(name)
     tabLabel.Active = false
     tabLabel.Parent = tabBtn
     registerObj(tabLabel, "Text")
-    -- Minimal marker: one small, vertically centered dot for every tab.
-    local tabDot = Instance.new("Frame")
-    tabDot.Name = "TabMarker"
-    tabDot.Size = UDim2.fromOffset(5, 5)
-    tabDot.Position = UDim2.new(0, 16, 0.5, -2)
-    tabDot.BackgroundColor3 = tabAccent
-    tabDot.BorderSizePixel = 0
-    tabDot.ZIndex = 9
-    tabDot.Active = false
-    tabDot.Parent = tabBtn
-    Instance.new("UICorner", tabDot).CornerRadius = UDim.new(1, 0)
-    local glyphParts = {tabDot}
+    local ACC_TAB_ICON_ASSETS = {
+        ["Ana Sayfa"] = 127891843285493,
+        ["Oyuncu"] = 136918711099530,
+        ["Ulaşım"] = 87367632470441,
+        ["Studio"] = 72832730875435,
+        ["Oyunlar"] = 71405376069034,
+        ["Görseller"] = 119481557815573,
+        ["Aimbot"] = 140674086771988,
+        ["Dizayn"] = 109159908475291,
+        ["Oyuncular"] = 136214937167329,
+        ["Kullanıcılar"] = 139447532859332,
+        ["Ananistan Basics"] = 126019168353254,
+        ["Scriptler"] = 126735253159475,
+        ["Mesajlar"] = 86724140566453,
+        ["Tarama"] = 95001489752027,
+        ["Stil"] = 130680417919833,
+        ["Changelogs"] = 101483592164183,
+        ["Gizlilik"] = 135111512873277,
+        ["Forumlar"] = 127493148904132,
+        ["Sosyal"] = 127429747169018,
+        ["Ayarlar"] = 129913844003047,
+    }
+    local glyphParts = {}
+    local assetId = ACC_TAB_ICON_ASSETS[name]
+    if assetId then
+        local icon = Instance.new("ImageLabel")
+        icon.Name = "TabIcon"
+        icon.BackgroundTransparency = 1
+        icon.BorderSizePixel = 0
+        icon.Size = UDim2.fromOffset(18, 18)
+        icon.Position = UDim2.new(0, 12, 0.5, -9)
+        icon.Image = "rbxthumb://type=Asset&id=" .. tostring(assetId) .. "&w=150&h=150"
+        icon.ScaleType = Enum.ScaleType.Fit
+        pcall(function()
+            icon.ResampleMode = Enum.ResamplerMode.Default
+        end)
+        icon.ImageColor3 = Color3.fromRGB(235, 235, 240)
+        icon.ImageTransparency = 0.05
+        icon.ZIndex = 9
+        icon.Active = false
+        icon.Parent = tabBtn
+        glyphParts = {icon}
+        tabLabel.Position = UDim2.new(0, 38, 0, 0)
+        tabLabel.Size = UDim2.new(1, -46, 1, 0)
+    else
+        local tabDot = Instance.new("Frame")
+        tabDot.Name = "TabMarker"
+        tabDot.Size = UDim2.fromOffset(5, 5)
+        tabDot.Position = UDim2.new(0, 16, 0.5, -2)
+        tabDot.BackgroundColor3 = tabAccent
+        tabDot.BorderSizePixel = 0
+        tabDot.ZIndex = 9
+        tabDot.Active = false
+        tabDot.Parent = tabBtn
+        Instance.new("UICorner", tabDot).CornerRadius = UDim.new(1, 0)
+        glyphParts = {tabDot}
+    end
     table.insert(registry.TabIcons, glyphParts)
 
     local tabCorner = Instance.new("UICorner", tabBtn)
@@ -3635,7 +3666,14 @@ function CreateTab(name)
         local base = ACC_GetThemeColor(theme, "UnselectedTabBtn", ACC_GetThemeColor(theme, "TopbarBG", Color3.fromRGB(18, 18, 22)))
         local accent = ACC_GetThemeColor(theme, "Accent", Color3.fromRGB(180, 190, 210))
         for _, glyphPart in ipairs(glyphParts) do
-            if glyphPart and glyphPart.Parent then smoothTween(glyphPart, {BackgroundColor3 = accent}, 0.16) end
+            if glyphPart and glyphPart.Parent then
+                if glyphPart:IsA("ImageLabel") then
+                    local t = selected and 0 or (hovered and 0.08 or 0.12)
+                    smoothTween(glyphPart, {ImageTransparency = t, ImageColor3 = Color3.fromRGB(255, 255, 255)}, 0.16)
+                else
+                    smoothTween(glyphPart, {BackgroundColor3 = accent}, 0.16)
+                end
+            end
         end
         local textColor = ACC_ThemeTextColor(theme)
         local selected = state == "selected"
@@ -3715,7 +3753,6 @@ function CreateTab(name)
     return scroll, tabData
 end
 
--- UI localization registry. Existing control callbacks and values are not modified by language switching.
 local ACC_LocalizedObjects = {}
 local ACC_Translations = {
     ["Ayarlar"] = "Settings", ["Ana Sayfa"] = "Home", ["Oyuncu"] = "Player", ["Ulaşım"] = "Travel",
@@ -3761,9 +3798,7 @@ local function ACC_ApplyLanguage(language)
     if _G.ACC_ApplyTabLanguage then _G.ACC_ApplyTabLanguage() end
 end
 
--- Reset registry on each load to avoid stale controls from the previous GUI.
 ACC_ControlRegistry = {}
--- Config yüklemesinde oyun içindeki değer kadar kontrolün kendi görünümü de güncellenir.
 ACC_ControlUpdaters = ACC_ControlUpdaters or {}
 ACC_SliderUpdaters = ACC_SliderUpdaters or {}
 ACC_ColorUpdaters = ACC_ColorUpdaters or {}
@@ -3881,13 +3916,11 @@ function AddToggle(parent, text, defaultState, callback)
     local togBg = Instance.new("Frame", frame)
     togBg.Size = UDim2.new(0, 45, 0, 22)
     togBg.Position = UDim2.new(1, -55, 0.5, -11)
-    -- Kapalı durumda gri ray her zaman görünür; tema register edilmez (griye ezilmesin)
     togBg.BackgroundColor3 = defaultState and Color3.fromRGB(80, 220, 80) or Color3.fromRGB(90, 90, 98)
     togBg.BackgroundTransparency = 0
     togBg:SetAttribute("IsToggleBg", true)
     togBg:SetAttribute("ToggleActive", defaultState == true)
     togBg.ZIndex = 7
-    -- registerObj(togBg, "ButtonBG") -- bilinçli: tema sweep toggle rayını bozmasın
     
     local togCorner = Instance.new("UICorner", togBg)
     togCorner.CornerRadius = UDim.new(0, 11)
@@ -3950,12 +3983,10 @@ function AddToggle(parent, text, defaultState, callback)
         UpdateVis()
     end
     ACC_ControlUpdaters[tostring(text)] = updateControl
-    -- İlk yüklemede kapalı switch rayını doğru renkte çiz
     UpdateVis()
     return updateControl
 end
 
--- Referanstaki düzeni koruyan tema uyumlu renk seçici.
 colorPickerFrame = Instance.new("Frame", screenGui)
 colorPickerFrame.Name = "ACC_ColorPicker"
 colorPickerFrame.Size = UDim2.fromOffset(510, 390)
@@ -4167,8 +4198,6 @@ local function refreshPicker(color, notifyCallback)
     greenBox.Text = tostring(math.floor(color.G * 255 + .5))
     blueBox.Text = tostring(math.floor(color.B * 255 + .5))
     hexBox.Text = colorToHex(color)
-    -- Tasarım temasını her mouse pikselinde yüzlerce tween ile yeniden çizme.
-    -- Seçici yine canlı görünür; ağır dış callback en fazla saniyede 12 kez çalışır.
     local now = os.clock()
     if notifyCallback and applyPickedColorCallback and (not pickerState.dragging or now - pickerLastCallback >= 0.08) then
         pickerLastCallback = now
@@ -4209,8 +4238,6 @@ for i, color in ipairs(presets) do
     b.BorderSizePixel = 0
     b.ZIndex = 101
     Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
-    -- Bazı executor/theme kombinasyonları TextButton'ın kendi rengini griye çekiyor.
-    -- Ayrı Frame swatch gerçek RGB rengini sabit tutar.
     b.ClipsDescendants = true
     local swatch = Instance.new("Frame", b)
     swatch.Name = "ACC_PresetSwatch"
@@ -4586,9 +4613,6 @@ function AddLabel(parent, text, tall)
 end
 
 
--- ═══════════════════════════════════════════
--- ANANISTAN AIMBOT — register-safe (single table)
--- ═══════════════════════════════════════════
 AA = {
     silentAim = false, wallhack = false, aimLock = false, triggerBot = false,
     aimLockKey = Enum.UserInputType.MouseButton2, triggerKey = Enum.KeyCode.V,
@@ -4603,7 +4627,6 @@ AA = {
     aimPartRandomizer = false,
     autoAimPart = false,
     wallCheck = false, -- AIMBOT duvar kontrolü
-    -- Script açıldığında FOV çemberi gizli kalır; Aimbot sekmesinden açılabilir.
     fovVisible = false,
     fovColor = Color3.fromRGB(65, 190, 255),
     fovThickness = 1.5,
@@ -4616,8 +4639,6 @@ AA = {
 
 function AA.sync() end
 
--- FOV HUD: seçilen Aim FOV değeri ekranın tam ortasında çember olarak görünür.
--- Drawing API yoksa diğer aimbot özellikleri çalışmaya devam eder; HUD sadece kapalı kalır.
 pcall(function()
     if _G.ACCFovCircle then _G.ACCFovCircle:Remove() end
 end)
@@ -4653,7 +4674,6 @@ AA.fovRenderConnection = RunService.RenderStepped:Connect(function()
     pcall(AA.updateFovCircle)
 end)
 
--- Aim Part Randomizer + Oto Aim Part yardımcı döngüsü
 task.spawn(function()
     local parts = {"Head", "HumanoidRootPart"}
     while true do
@@ -4680,7 +4700,6 @@ function AA.isPartVisible(part)
     params.FilterDescendantsInstances = ignore
     local result = workspace:Raycast(origin, dir, params)
     if not result then return true end
-    -- Engel karakter parçası değilse duvar kabul et
     local hitModel = result.Instance and result.Instance:FindFirstAncestorOfClass("Model")
     if hitModel and Players:GetPlayerFromCharacter(hitModel) then return true end
     return false
@@ -4698,13 +4717,11 @@ function AA.predictPos(part, targetPlayer)
         end
     end)
 
-    -- AI Prediction: sadece ivme/hız
     if AA.prediction and not AA.smartCalc then
         local amount = tonumber(AA.predictionAmount) or 0.12
         return base + vel * amount
     end
 
-    -- Akıllı Hesaplama: yakınlık, hız, hareket sıklığı, hareket amacı
     if AA.smartCalc then
         local cam = workspace.CurrentCamera
         local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -4735,7 +4752,6 @@ function AA.predictPos(part, targetPlayer)
             if intent.Magnitude > 0.01 then intent = intent.Unit end
         end
 
-        -- Yakın hedef: daha az lead; uzak + hızlı: daha fazla
         local distFactor = math.clamp(dist / 80, 0.25, 1.6)
         local speedFactor = math.clamp(speed / 28, 0, 2.2)
         local freqFactor = 0.55 + moveFreq * 0.9
@@ -4802,7 +4818,6 @@ function AA.getTarget()
                 local part = char:FindFirstChild(partName) or char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart")
                 if part then
                     if AA.wallCheck and not AA.isPartVisible(part) then
-                        -- duvar arkasında; atla
                     else
                         local screenPos, onScreen = cam:WorldToViewportPoint(part.Position)
                         if onScreen and screenPos.Z > 0 then
@@ -5103,7 +5118,6 @@ settingESPKey = false
 settingMenuKey = false
 
 
--- [[ SERVER / REJOIN / SERVER HOP / SERVER FINDER / USER SNIPE ]] --
 function notify(title, text, duration)
     if type(_G.ACC_AddACCMessage) == "function" then
         pcall(_G.ACC_AddACCMessage, title, text)
@@ -5133,7 +5147,6 @@ function getRequestFunction()
     return nil
 end
 
--- Roblox API yanıtını tek sefer decode eder; executor request yoksa HttpGet/GetAsync dener.
 function requestJson(url)
     local req = getRequestFunction()
     local body, requestError
@@ -5357,7 +5370,6 @@ function userSnipe(placeId, username)
     end
 
     task.spawn(function()
-        -- Kullanıcı adı yerine doğrudan sayısal UserId girilmesini de destekle.
         local userId = tonumber(username)
         if not userId then
             local okId, result = pcall(function()
@@ -5377,8 +5389,6 @@ function userSnipe(placeId, username)
 
         notify("Kullanıcı Snipe", "Oyuncunun aktif sunucusu sorgulanıyor...")
 
-        -- ÖNEMLİ: GetPlayerPlaceInstanceAsync üç değer döndürür:
-        -- canTeleport, placeId, instanceId. Eski kod ilk dönüşü PlaceId sanıyordu.
         local callOk, canTeleport, targetPlaceId, instanceId = pcall(function()
             return TeleportService:GetPlayerPlaceInstanceAsync(userId)
         end)
@@ -5413,7 +5423,6 @@ function getServerInfoText()
     )
 end
 
--- Tabs oluştur
 tabMain, tD1 = CreateTab("Ana Sayfa")
 tabPlayer, tD2 = CreateTab("Oyuncu")
 tabUlasim, tD6 = CreateTab("Ulaşım")
@@ -5604,7 +5613,6 @@ do -- ACC performance mode + merged tab navigation
     end)
 end
 
--- [[ CHANGELOGS TAB ]] --
 AddLabel(tabChangelogs, "Sürüm Bilgileri")
 AddLabel(tabChangelogs, "Mevcut sürüm", false)
 AddLabel(tabChangelogs, "ACC HUB // COMMAND CENTER EDITION", false)
@@ -5619,7 +5627,6 @@ AddLabel(tabChangelogs, "Güvenlik ve kararlılık", false)
 AddLabel(tabChangelogs, "Kullanıcı dizini katılımı açık rızaya bağlıdır; izin tercihi cihazda saklanabilir.", true)
 AddLabel(tabChangelogs, "Not: Bu liste, dosyada bulunan özelliklerin özetidir; önceki sürümlere ait değişiklik geçmişi değildir.", true)
 
--- [[ MESAJLAR: ACC + OYUN İÇİ CHAT LOG ]] --
 ACC_MessageDoNotDisturb = false
 local ACC_ACCMessages, ACC_GameMessages = {}, {}
 local ACC_ActiveMessageLog = "acc"
@@ -5680,7 +5687,6 @@ ACC_MessageLogPadding.PaddingBottom = UDim.new(0, 8)
 ACC_MessageLogPadding.PaddingLeft = UDim.new(0, 8)
 ACC_MessageLogPadding.PaddingRight = UDim.new(0, 8)
 
--- Mesajlar sekmesi içindeki Ayarlar alt bölümü.
 local ACC_MessageSettingsFrame = Instance.new("Frame")
 ACC_MessageSettingsFrame.Name = "ACCMessageSettings"
 ACC_MessageSettingsFrame.Size = UDim2.new(1, -12, 0, 176)
@@ -5789,8 +5795,6 @@ else
 end
 
 
--- [[ ACC UI STYLES: layout + visual presets ]] --
--- ANA UI is the untouched default layout. All navigation labels remain text-only.
 local accStyleNames = {
     "ANA UI", "Altta Tablar", "Üstte Tablar", "Cam UI", "Modern UI",
     "Future UI", "EkranÜstü Tablar", "Sağda Tablar", "Solda Tablar",
@@ -5845,7 +5849,6 @@ local function accNavFlow(horizontal, compact, twoRows)
 end
 
 local function accApplyVisual(style)
-    -- Reset to the hub's original material before applying each preset.
     tabNav.BackgroundColor3, tabNav.BackgroundTransparency = accOriginalVisual.navColor, accOriginalVisual.navTransparency
     sideStroke.Color, sideStroke.Transparency, sideStroke.Thickness = accOriginalVisual.strokeColor, accOriginalVisual.strokeTransparency, accOriginalVisual.strokeThickness
     sideCorner.CornerRadius = accOriginalVisual.corner
@@ -6019,7 +6022,6 @@ StatsService = game:GetService("Stats")
 paletteKey = Enum.KeyCode.K
 paletteCapture = false
 
--- Cursor unlock keybind (persisted independently from profile configs).
 local ACC_CURSOR_KEY_FILE = "ACC_CURSOR_UNLOCK_KEY_V1.txt"
 local ACC_CursorUnlockKey = Enum.KeyCode.P
 local ACC_CursorKeyCapture = false
@@ -6059,7 +6061,6 @@ local function ACC_SetCursorFree(enabled)
     end
 end
 
--- Keep the pointer free while the hub is visible; restore the prior game state when hidden.
 local ACC_CursorGuardConnection = RunService.RenderStepped:Connect(function()
     if not ACC_CursorFree then return end
     if ACC_IsMainUIVisible() then
@@ -6114,7 +6115,6 @@ function accMakePanel(parent, name, size, position, z)
     return frame
 end
 
--- [[ ANA SAYFA // KULLANICI PROFİL KARTI ]] --
 local function accCreateProfileHeader(parent)
     local card = Instance.new("Frame")
     card.Name = "ACC_UserProfileHeader"
@@ -6251,7 +6251,6 @@ local function accCreateProfileHeader(parent)
         if ok and avatar and avatar.Parent then avatar.Image = image end
     end)
 
-    -- Count endpoints are fetched independently so a slow endpoint cannot freeze UI creation.
     local function fetchCount(endpoint, key)
         task.spawn(function()
             local ok, result = pcall(function()
@@ -6268,7 +6267,6 @@ local function accCreateProfileHeader(parent)
     fetchCount("followers", "Followers")
     fetchCount("followings", "Following")
 
-    -- Identity privacy (video / stream): eye toggle masks name + UserId across ACC UI
     local eyeBtn = Instance.new("TextButton")
     eyeBtn.Name = "ACC_IdentityEye"
     eyeBtn.Size = UDim2.fromOffset(34, 34)
@@ -6321,13 +6319,11 @@ local function accCreateProfileHeader(parent)
         if _G.ACC_ProfileAvatar and _G.ACC_ProfileAvatar.Parent then
             _G.ACC_ProfileAvatar.ImageTransparency = hidden and 0.55 or 0
         end
-        -- Mask any visible ACC UI text that contains real name/id (local view only)
         local guiRoot = screenGui or CoreGui:FindFirstChild("ananistancommandcenterUI")
         if guiRoot then
             for _, obj in ipairs(guiRoot:GetDescendants()) do
                 if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
                     if obj:GetAttribute("ACC_PrivacySkip") then
-                        -- skip
                     else
                         local t = obj.Text
                         if type(t) == "string" and t ~= "" then
@@ -6562,7 +6558,6 @@ UIS.InputBegan:Connect(function(input, processed)
     end
 end)
 
--- Free Designing: drag the major UI surfaces and persist their positions.
 local ACC_FREE_DESIGN_FILE = "ACC_FREE_DESIGN_LAYOUT_V1.json"
 local accFreeDesignMode = false
 local accFreeDesignTargets = {
@@ -6612,7 +6607,6 @@ local function accFreeDesignPrepareAll()
                 index += 1
                 local id = prefix .. "_" .. tostring(index)
                 if not accFreeDesignKnown[id] then
-                    -- Preserve the rendered location before disabling the layout.
                     local x = object.AbsolutePosition.X - parent.AbsolutePosition.X + (parent:IsA("ScrollingFrame") and parent.CanvasPosition.X or 0)
                     local y = object.AbsolutePosition.Y - parent.AbsolutePosition.Y + (parent:IsA("ScrollingFrame") and parent.CanvasPosition.Y or 0)
                     object.Position = UDim2.fromOffset(x, y)
@@ -6633,7 +6627,6 @@ local function accFreeDesignSet(enabled)
     accFreeDesignMode = enabled == true
     _G.ACC_FreeDesignMode = accFreeDesignMode
     if accFreeDesignMode then
-        -- Cancel any regular window drag that started before design mode opened.
         dragging, dragInput = false, nil
         accFreeDesignPrepareAll()
     end
@@ -6700,7 +6693,6 @@ local function accFreeDesignReset()
             item.object.Position = UDim2.new(p[1], p[2], p[3], p[4])
         end
     end
-    -- Layout-driven controls return to their original automatic placement.
     if tabLayout then tabLayout.Enabled = true end
     for _, tab in ipairs(tabs) do
         local layout = tab.Frame and tab.Frame:FindFirstChildOfClass("UIListLayout")
@@ -6748,36 +6740,29 @@ AddLabel(tabDesigner, "THEME STUDIO / LIVE CUSTOMIZATION", false)
 AddLabel(tabDesigner, "Özel vurgu rengi, arayüz ölçeği ve animasyon hızını canlı düzenle.", true)
 AddColorPicker(tabDesigner, "Özel vurgu rengi", themeData["Custom Designer"].Accent, function(color)
     themeData["Custom Designer"].Accent = color
-    -- otomatik uygulama kaldırıldı; Apply butonu kullan
     accLog("Custom accent updated")
 end)
 
 AddColorPicker(tabDesigner, "Özel ana arka plan", themeData["Custom Designer"].MainBG, function(color)
     themeData["Custom Designer"].MainBG = color
-    -- otomatik uygulama kaldırıldı; Apply butonu kullan
 end)
 AddColorPicker(tabDesigner, "Özel üst çubuk / sekme paneli", themeData["Custom Designer"].TopbarBG, function(color)
     themeData["Custom Designer"].TopbarBG = color
-    -- otomatik uygulama kaldırıldı; Apply butonu kullan
 end)
 AddColorPicker(tabDesigner, "Özel buton rengi", themeData["Custom Designer"].ButtonBG, function(color)
     themeData["Custom Designer"].ButtonBG = color
-    -- otomatik uygulama kaldırıldı; Apply butonu kullan
 end)
 AddColorPicker(tabDesigner, "Özel yazı rengi", themeData["Custom Designer"].Text, function(color)
     themeData["Custom Designer"].Text = color
-    -- otomatik uygulama kaldırıldı; Apply butonu kullan
 end)
 AddColorPicker(tabDesigner, "Özel pasif sekme rengi", themeData["Custom Designer"].UnselectedTabBtn, function(color)
     themeData["Custom Designer"].UnselectedTabBtn = color
-    -- otomatik uygulama kaldırıldı; Apply butonu kullan
 end)
 setScale = AddSlider(tabDesigner, "Arayüz ölçeği", 0.82, 1.18, 1, function(value)
     menuUserScale = value
     if menuScale then menuScale.Scale = value end
 end)
 setMotion = AddSlider(tabDesigner, "Animasyon hızı", 0.45, 1.8, 1, function(value)
-    -- Slider sağa gittikçe tween süresi kısalır: büyük değer = daha hızlı animasyon.
     accMotionMultiplier = 1 / math.max(0.05, value)
 end)
 AddButton(tabDesigner, "Arayüz ölçeğini sıfırla", function() menuUserScale = 1; setScale(1); menuScale.Scale = 1 end)
@@ -6795,7 +6780,6 @@ AddToggle(tabDesigner, "Blur efekti", true, function(state)
     if blurEffect then blurEffect.Size = state and 8 or 0 end
 end)
 
--- Gelen TELL bildirimi sesi: ilk kurulumda açık, tercih cihazda saklanır.
 local ACC_TellSoundEnabled = true
 local ACC_TellSoundSettingsFile = "ACC_TELL_SOUND_SETTINGS_V1.txt"
 pcall(function()
@@ -6812,8 +6796,6 @@ local function ACC_SaveTellSoundSetting()
     end)
 end
 
--- Mesajlar > Ayarlar: bu cihazda çalacak varsayılan gelen TELL sesi.
--- Gönderen CUSTOM ses seçerse, gönderenin sesi yerel tercihin üzerine geçer.
 local ACC_IncomingSoundMode = "main"
 local ACC_IncomingCustomSoundId = ""
 local ACC_IncomingSoundSettingsFile = "ACC_INCOMING_SOUND_SETTINGS_V1.json"
@@ -6840,6 +6822,51 @@ local function ACC_SaveIncomingSoundSettings()
     end)
 end
 ACC_LoadIncomingSoundSettings()
+
+AddLabel(tabSettings, "GÖRÜNÜM", false)
+AddToggle(tabSettings, "Ananistan Bayrağı Arka Planı", ACC_FlagBackgroundEnabled, function(state)
+    ACC_FlagBackgroundEnabled = state == true
+    ACC_FlagBackground.Visible = ACC_FlagBackgroundEnabled
+
+    if ACC_FlagBackgroundTween then
+        ACC_FlagBackgroundTween:Cancel()
+        ACC_FlagBackgroundTween = nil
+    end
+
+    if ACC_FlagBackgroundEnabled then
+        ACC_FlagBackground.Position = UDim2.new(-0.125, 0, 0, 0)
+        ACC_FlagBackgroundTween = TweenService:Create(
+            ACC_FlagBackground,
+            TweenInfo.new(42, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, true),
+            {Position = UDim2.new(-0.025, 0, 0, 0)}
+        )
+        ACC_FlagBackgroundTween:Play()
+    end
+
+    pcall(function()
+        if type(writefile) == "function" then
+            writefile(
+                ACC_FlagBackgroundSettingsFile,
+                (ACC_FlagBackgroundEnabled and "1" or "0") .. "|" ..
+                tostring(math.floor(mainFrame:GetAttribute("ACC_FlagProminence") or 60))
+            )
+        end
+    end)
+end)
+
+AddSlider(tabSettings, "Bayrak Belirginliği (%)", 0, 100, mainFrame:GetAttribute("ACC_FlagProminence") or 60, function(value)
+    value = math.clamp(math.floor(value + 0.5), 0, 100)
+    mainFrame:SetAttribute("ACC_FlagProminence", value)
+    ACC_FlagBackground.ImageTransparency = 1 - (value / 100)
+    pcall(function()
+        if type(writefile) == "function" then
+            writefile(
+                ACC_FlagBackgroundSettingsFile,
+                (ACC_FlagBackgroundEnabled and "1" or "0") .. "|" .. tostring(value)
+            )
+        end
+    end)
+end)
 
 AddLabel(tabSettings, "NOTIFICATION CENTER", false)
 notificationSummary = AddLabel(tabSettings, "Henüz bildirim yok.", true)
@@ -6959,7 +6986,6 @@ accLog("ACC Command Center initialized")
 task.defer(function() if tabs[1] and tabs[1].Select then tabs[1].Select() end end)
 
 
--- [[ ANANISTAN BODYCAM / OYUNCULAR SİSTEMİ ]] --
 _G.ananistancommandcenterBodycamState = _G.ananistancommandcenterBodycamState or {
     recordings = {},
     recording = false,
@@ -7308,7 +7334,6 @@ _G.ananistancommandcenterBodycamRefreshList = function()
             cam.CameraType = Enum.CameraType.Scriptable
             local started = os.clock()
             local frames = rec.frames
-            -- Playback cursor: avoid scanning every recorded frame on every render frame.
             local frameIndex = 1
             local lastHudUpdate = 0
             st.playbackConn = RunService.RenderStepped:Connect(function()
@@ -7465,8 +7490,6 @@ _G.ananistancommandcenterBodycamClearAll = function()
     _G.ananistancommandcenterBodycamRefreshList()
 end
 
--- Oyuncular tabı
--- [[ ANANISTAN COMMAND CENTER - ADVANCED PLAYERS TAB ]] --
 
 Players = game:GetService("Players")
 RunService = game:GetService("RunService")
@@ -7492,15 +7515,9 @@ _G.ananistancommandcenterTabPlayersHint =
         true
     )
 
--- [[ KULLANICILAR SEKME UI - CLOUDFLARE PRESENCE ]] --
--- Bu sürüm yalnızca dizini görüntüler; bu istemciden otomatik kullanıcı kaydı gönderilmez.
 local ACC_PRESENCE_URL = "https://awd-presence.utkuatayilmaz.workers.dev"
--- Çevrimiçi/çevrimdışı durumu doğru kalması için kısa heartbeat kullanılır.
--- Normal kapatmada anında /leave, zorla kapanmada en fazla yaklaşık 75 saniyede offline görünür.
--- Yeni oyunda script yeniden çalıştığı için ilk heartbeat zaten anında güncel place/job bilgisini yollar.
 local ACC_PRESENCE_HEARTBEAT_SECONDS = 30
 local ACC_PRESENCE_LIST_REFRESH_SECONDS = 3
--- HTTP polling ile ağ gecikmesi sıfır olamaz; scriptin ek beklemesi 0.25 sn ile sınırlı.
 local ACC_COMMAND_POLL_SECONDS = 2
 local ACC_PresenceSessionId = HttpService:GenerateGUID(false)
 local ACC_PresenceOptIn = (_G.ACC_PresenceConsentAccepted == true)
@@ -7511,14 +7528,11 @@ local ACC_PrivacyAllowCommands = false
 local ACC_PresenceHeartbeatRunning = false
 local ACC_PresenceQuotaBackoffUntil = 0
 local ACC_UserDirectoryCards = {}
--- Temizleme düğmesi yalnızca çevrimdışı kartları görünümden kaldırır; aktif oturumlara dokunmaz.
 local ACC_OnlineOnlyFilter = false
 local ACC_ResolvedUsernames = {}
 local ACC_ResolvedGameNames = {}
 local ACC_GameNameLookupInProgress = {}
 local ACC_LastDirectoryUsers = {}
--- Oyun geçmişi yalnızca bu istemcinin dizinde gözlemlediği oturumları tutar.
--- Worker geçmiş verisi sunmadığından, script çalışmadan önceki oyunlar bilinemez.
 local ACC_UserGameLogs = {}
 local ACC_UserDirectorySearchText = ""
 
@@ -7562,10 +7576,8 @@ local function ACC_RecordObservedGame(entry)
     local history = ACC_UserGameLogs[userId]
     if type(history) ~= "table" then history = {}; ACC_UserGameLogs[userId] = history end
 
-    -- Her ayrı sunucu oturumu ayrı kayıt olur; aynı oyuna tekrar giriş geçmişi ezmez.
     local key = sessionId ~= "" and sessionId or (tostring(placeId) .. ":" .. jobId)
     local record = history[key]
-    -- Oyun adı daha sonra PlaceId üzerinden Roblox kataloğundan doğrulanır.
     local supplied = tostring(ACC_ResolvedGameNames[placeId] or "")
     if not record then
         record = {
@@ -7582,7 +7594,6 @@ local function ACC_RecordObservedGame(entry)
         if supplied ~= "" then record.name = supplied end
     end
 
-    -- Eski sürümlerin placeId anahtarlı kayıtları da korunur; geçmiş sınırlı tutulur.
     local all = {}
     for k, item in pairs(history) do
         if type(item) == "table" then table.insert(all, {key=k, lastSeen=tonumber(item.lastSeen) or 0}) end
@@ -7592,7 +7603,6 @@ local function ACC_RecordObservedGame(entry)
     ACC_SaveGameLogs()
 end
 
--- Bu istemcinin gerçek mevcut deneyimini, dizin cevabını beklemeden kaydet.
 pcall(function()
     ACC_RecordObservedGame({
         userId = tostring(player.UserId), online = true,
@@ -7749,7 +7759,6 @@ local function ACC_PresenceRequest(method, path, payload)
     local decodedOk, decoded = pcall(function() return HttpService:JSONDecode(responseBody) end)
     if statusCode < 200 or statusCode >= 300 then
         local message = decodedOk and tostring(decoded.error or ("HTTP " .. statusCode)) or ("HTTP " .. statusCode)
-        -- Kota dolduğunda her 20-25 saniyede yeni hata üretme.
         if string.lower(message):find("limit exceeded", 1, true) then
             ACC_PresenceQuotaBackoffUntil = os.time() + 21600
             return nil, "KV günlük limiti doldu; 6 saatlik bekleme etkinleştirildi."
@@ -7761,8 +7770,6 @@ local function ACC_PresenceRequest(method, path, payload)
 end
 
 do
--- [[ ACC SOCIAL + FORUMS ]] --
--- Profile/forum data is stored on the Cloudflare Worker; Roblox UserId is always the account key.
 local ACC_SocialProfileCache = {}
 local ACC_ForumThreads = {}
 local ACC_SelectedForumId = nil
@@ -7867,7 +7874,6 @@ _G.ACC_SocialProfileName = ACC_SocialProfileName
 _G.ACC_SocialTrim = ACC_SocialTrim
 _G.ACC_SocialImage = ACC_SocialImage
 
--- Social tab editor and profile viewer.
 local socialHeader = ACC_SocialMakeLabel(tabSocial, "SOSYAL PROFİL", 30, true)
 socialHeader.LayoutOrder = 1
 local socialStatus = ACC_SocialMakeLabel(tabSocial, "Profil bilgileri sunucuyla eşitleniyor...", 30, false)
@@ -8013,7 +8019,6 @@ _G.ACC_OpenSocialProfile = function(userId, fallbackName)
     end)
 end
 ACC_SocialLoadOwnProfile()
--- Sosyal bölümünün yardımcılarını Forumlar bölümüne aktar.
 _G.ACC_SocialMakeLabel = ACC_SocialMakeLabel
 _G.ACC_SocialMakeInput = ACC_SocialMakeInput
 _G.ACC_SocialMakeButton = ACC_SocialMakeButton
@@ -8032,7 +8037,6 @@ local ACC_SocialMakeButton = _G.ACC_SocialMakeButton
 local ACC_SocialAccent = _G.ACC_SocialAccent
 local ACC_SocialTrim = _G.ACC_SocialTrim
 local ACC_SocialImage = _G.ACC_SocialImage
--- Forum list and thread view.
 local forumTitle = ACC_SocialMakeLabel(tabForum, "ACC TOPLULUK FORUMLARI", 30, true)
 forumTitle.LayoutOrder = 1
 local forumStatus = ACC_SocialMakeLabel(tabForum, "Forum başlıkları yükleniyor...", 28, false)
@@ -8289,7 +8293,6 @@ _G.ACC_RefreshForums()
 
 end -- ACC SOCIAL + FORUMS scope
 
--- Menü kapatılır, panic kullanılır veya script yeniden yüklenirse kullanıcıyı dizinden hemen kaldır.
 _G.ACC_LeavePresence = function()
     if not ACC_PresenceOptIn then return end
     ACC_PresenceOptIn = false
@@ -8333,8 +8336,6 @@ local function ACC_JoinDirectoryUser(placeId, jobId)
     end)
 end
 
--- TELL serbesttir; parola yalnızca KICK butonunu açar.
--- Worker'ın teknik doğrulama anahtarı kullanıcıdan istenmez, dahili gönderilir.
 local ACC_CommandPasswords = {
     ["Ananistan-Command-Acces-21"] = true,
 }
@@ -8465,7 +8466,6 @@ local function ACC_SendCommand(entry, command, message, duration, notificationTi
     local titleText = string.sub(tostring(notificationTitle or "ACC Pager"), 1, 70)
     if titleText:gsub("%s+", "") == "" then titleText = "ACC Pager" end
 
-    -- Yeni biçim başlık/açıklama/süreyi birlikte taşır; eski [D#] biçimi de alıcıda desteklenir.
     soundMode = soundMode == "custom" and "custom" or "main"
     customSoundId = tostring(customSoundId or ""):gsub("%D", "")
     if #customSoundId > 20 then customSoundId = customSoundId:sub(1, 20) end
@@ -8530,12 +8530,6 @@ local function ACC_SendCommand(entry, command, message, duration, notificationTi
     end)
 end
 
--- Worker sözleşmesi:
--- POST /commands komutu targetUserId ile hedefe kuyruklar; targetSessionId yalnızca varsa ek doğrulamadır.
--- GET /commands?userId=<id>&sessionId=<guid> hedefe ait komutları döndürür ve teslim edilmiş sayar.
--- Yanıt: { commands = { { id, type = "tell"|"kick", message, senderName } } }
--- Bu, bir LocalScript olduğu için KICK hedefin kendi rızalı ACC istemcisinin player:Kick çağrısıdır;
--- normal Roblox oyuncularını uzaktan sunucu tarafından kicklemek için oyun sahibinin ServerScript'i gerekir.
 local function ACC_CheckIncomingCommands()
     if not ACC_PresenceOptIn or ACC_CommandPollInFlight then return end
     ACC_CommandPollInFlight = true
@@ -8601,7 +8595,6 @@ local function ACC_CheckIncomingCommands()
                             end)
                         end
                     elseif command.type == "kick" then
-                        -- Yalnızca bu dizine katılmayı kabul etmiş ACC istemcisi kendi oturumunu kapatır.
                         player:Kick(message ~= "" and message or "ACC HUB: oturum sonlandırıldı.")
                         return
                     end
@@ -8965,7 +8958,6 @@ local function ACC_RenderUserDirectory(users)
     ACC_ClearUserDirectoryCards()
     ACC_LastDirectoryUsers = users or ACC_LastDirectoryUsers or {}
     local searchTerm = string.lower(tostring(ACC_UserDirectorySearchText or ""))
-    -- Aktif oturumlar önce gösterilir; ardından kullanıcı adına göre sıralanır.
     local sortedUsers = {}
     for _, entry in ipairs(ACC_LastDirectoryUsers) do
         table.insert(sortedUsers, entry)
@@ -8990,8 +8982,6 @@ local function ACC_RenderUserDirectory(users)
         local displayName = resolvedName
             or (suppliedUsername ~= "" and not string.find(suppliedUsername, "*", 1, true) and suppliedUsername)
             or "Kullanıcı adı alınıyor..."
-        -- Worker'dan gelen placeName eski/yanlış olabilir. Görünen adı yalnızca
-        -- Roblox MarketplaceService'in PlaceId sorgusuyla doğrulanmış önbellekten al.
         local placeId = tonumber(entry.placeId)
         local cachedGameName = placeId and ACC_ResolvedGameNames[placeId] or nil
         local gameName = cachedGameName
@@ -9015,7 +9005,6 @@ local function ACC_RenderUserDirectory(users)
                 local showKick = ACC_CommandsUnlocked and isOnline
                 local card = Instance.new("Frame")
                 card.Name = "ACCUser_" .. tostring(userId)
-                -- Kart yüksekliği butonların alt kısmını kesmeyecek şekilde sabitlenir.
                 card.Size = UDim2.new(1, -12, 0, showKick and 190 or (showActions and 174 or 168))
                 card.BackgroundColor3 = Color3.fromRGB(35, 38, 46)
                 card.BorderSizePixel = 0
@@ -9092,8 +9081,6 @@ local function ACC_RenderUserDirectory(users)
                 gameLabel.TextTruncate = Enum.TextTruncate.AtEnd
                 gameLabel.Parent = card
 
-                -- PlaceId üzerinden deneyimin gerçek adını Roblox katalog bilgisinden çöz.
-                -- Worker'dan gelen "Ugc" gibi genel/yanlış adlar bu sorguyla değiştirilir.
                 if placeId and not ACC_ResolvedGameNames[placeId] and not ACC_GameNameLookupInProgress[placeId] then
                     ACC_GameNameLookupInProgress[placeId] = true
                     task.spawn(function()
@@ -9248,7 +9235,6 @@ ACC_UserDirectorySearch:GetPropertyChangedSignal("Text"):Connect(function()
 end)
 
 local ACC_DirectoryRefreshing = false
--- İlk liste yalnızca başlangıç görüntüsü olarak alınır; eski çevrimiçi kullanıcılar için bildirim yağdırılmaz.
 local ACC_OnlineSnapshotInitialized = false
 local ACC_OnlineUsersSeen = {}
 local ACC_OnlineNoticeSoundId = "rbxassetid://18595195017"
@@ -9264,7 +9250,6 @@ local function ACC_ShowOnlineNotice(userId, entry)
         end
         if username == "" then username = "Roblox Kullanıcısı" end
 
-        -- Roblox'un kendi bildirim servisi.
         pcall(function()
             game:GetService("StarterGui"):SetCore("SendNotification", {
                 Title = "ACC",
@@ -9273,7 +9258,6 @@ local function ACC_ShowOnlineNotice(userId, entry)
             })
         end)
 
-        -- İstenen bildirim sesi; her olay için ayrı Sound oluşturup bitince temizle.
         pcall(function()
             local soundService = game:GetService("SoundService")
             local sound = Instance.new("Sound")
@@ -9299,7 +9283,6 @@ _G.ACC_RefreshUserDirectory = function()
     if ACC_UserDirectoryStatus and ACC_UserDirectoryStatus.Parent then
         ACC_UserDirectoryStatus.Text = "Kullanıcı dizini yenileniyor..."
     end
-    -- Ağ isteğini ana yükleme akışından ayır; yavaş Worker yanıtı arayüzün açılmasını kilitlemesin.
     task.spawn(function()
         local ok, data, err = pcall(function()
             local result, requestError = ACC_PresenceRequest("GET", "/list")
@@ -9351,7 +9334,6 @@ local function ACC_StartPrivacyHeartbeat()
             if not placeId or placeId <= 0 or jobId == "" then
                 ACC_UserDirectoryStatus.Text = "Mevcut oyun/sunucu bilgisi henüz hazır değil; tekrar denenecek."
             else
-                -- Önce yerel geçmişe kaydet; ardından güncel oturumu Worker'a bildir.
                 ACC_RecordObservedGame({
                     userId = tostring(player.UserId), online = true,
                     placeId = placeId, placeName = placeName,
@@ -9407,13 +9389,11 @@ AddButton(tabUsers, "Listeyi Yenile", function()
 _G.ACC_RefreshUserDirectory()
 end)
 
--- ANANISTAN BASICS: Sözlüklü, tutarlı Ananca cümle çevirmeni.
 do
     AddLabel(tabAnanistanBasics, "ANANCA / CANLI ÇEVİRİ")
     AddLabel(tabAnanistanBasics,
         "Ananca rastgele heceler üretmez. Sabit kelime hazinesi ve basit cümle kuralları kullanır. Bilinmeyen kelimeler anlam uydurulmadan işaretlenir.", true)
 
-    -- Temel Ananca sözlüğü. Aynı kelime her cihazda aynı karşılığı verir.
     local ACC_AnancaToTurkish = {
         mapay="merhaba", napay="git", pepega="aptal", pepe="bebek",
         sena="ben", tana="sen", nema="biz", yema="siz",
@@ -9454,7 +9434,6 @@ do
             ACC_TurkishToAnanca[key] = ananca
         end
     end
-    -- Kullanıcının özellikle belirlediği karşılıklar değiştirilemez.
     ACC_TurkishToAnanca["selam"] = "mapay"
     ACC_TurkishToAnanca["merhaba"] = "mapay"
     ACC_TurkishToAnanca["git"] = "napay"
@@ -9465,8 +9444,6 @@ do
     ACC_TurkishToAnanca["hayır"] = "nara"
     ACC_TurkishToAnanca["laf kalabalığı"] = "blablabla"
 
-    -- Ananca cümle bağlaçları/ekleri: "na" olumsuzluk, "ke" soru,
-    -- "ra" gelecek zaman, "ta" geçmiş zaman, "li" çoğul.
     local ACC_AnancaParticles = {
         ["na"]="değil / -me", ["ke"]="mi / mı",
         ["ra"]="gelecek zaman", ["ta"]="geçmiş zaman",
@@ -9516,8 +9493,6 @@ do
     }
 
 
-    -- Kullanıcının sağladığı 11.000 maddelik sözlük; her satır Türkçe<TAB>Ananca biçimindedir.
-    -- Sözlük, mevcut eşleştirmeleri bilinçli olarak geçersiz kılar (napay=selam, mapay=bay bay).
     local ACC_ExpandedDictionaryData = [[
 Ananistan	Ananistan
 Ananca	Ananca
@@ -20545,9 +20520,6 @@ kar genişliği	cibset
         return string.lower(tostring(word or ""))
     end
 
-    -- Bilinmeyen tam cümleler için cihazda kalıcı, rastgele Ananca karşılıklar.
-    -- Bu client tarafı script başka oyuncuların cihazlarına yazamaz; ortak kayıt için
-    -- oyunun kendi sunucusunda RemoteEvent + DataStore kullanılması gerekir.
     local ACC_LEARNED_ANANCA_FILE = "ACC_ANANCA_LEARNED_PHRASES_V1.json"
     local ACC_LearnedAnanca = _G.ACC_LearnedAnanca or {turkishToAnanca = {}, anancaToTurkish = {}}
     _G.ACC_LearnedAnanca = ACC_LearnedAnanca
@@ -20609,14 +20581,12 @@ kar genişliği	cibset
             if phrase then return phrase end
         end
 
-        -- Daha önce üretilen atanmamış cümleler, yeniden girildiğinde aynı karşılığı verir.
         if direction == "turkish" and ACC_LearnedAnanca.turkishToAnanca[normalized] then
             return ACC_LearnedAnanca.turkishToAnanca[normalized]
         elseif direction == "ananca" and ACC_LearnedAnanca.anancaToTurkish[normalized] then
             return ACC_LearnedAnanca.anancaToTurkish[normalized]
         end
 
-        -- Tek kelimelerin normal sözlük çözümünü koru; yalnızca bilinmeyen TAM cümleleri üret.
         if direction == "turkish" and string.find(normalized, "%s") then
             return ACC_CreateLearnedAnancaSentence(input)
         end
@@ -20637,7 +20607,6 @@ kar genişliği	cibset
                 translated = ACC_AnancaToTurkish[lookup]
             end
 
-            -- Türkçe yaygın çekimleri kök sözlükten çöz.
             if not translated and direction == "turkish" then
                 local suffixes = {"siniz","sınız","sunuz","sünüz","lar","ler","ım","im","um","üm","yim","yım","yor","acak","ecek","de","da","den","dan","i","ı","u","ü"}
                 for _, suffix in ipairs(suffixes) do
@@ -20719,11 +20688,10 @@ kar genişliği	cibset
         ACC_UpdateAnancaTranslation()
     end)
 
-    -- BASICS KATEGORİLERİ: Belgeler tek bir gezilebilir panelde tutulur;
-    -- böylece eski çevirmen, tema ve dil davranışları aynen kalır.
     AddLabel(tabAnanistanBasics, "ANANISTAN BASICS / KATEGORİLER")
     AddLabel(tabAnanistanBasics, "Bir kategori seç. Sözlükte Ananca veya Türkçe kelimeyle ara; içerik kaydırılabilir alanda açılır.", true)
 
+    local function ACC_BuildAnanistanArchive(ACC_ExpandedDictionaryData)
     local ACC_BasicsPages = {
         ["İdeoloji"] = [[
 ANANİSTAN DEVLETİ RESMİ DOKTRİNİ: ANANİZM
@@ -20818,7 +20786,6 @@ Kaynak sözlük örnekleri: kuvuk rarak = yemek yemek | kapay rarak = gitmek | g
     ACC_BasicsPage.ScrollBarThickness = 4
     ACC_BasicsPage.CanvasSize = UDim2.new(0, 0, 0, 0)
     ACC_BasicsPage.AutomaticCanvasSize = Enum.AutomaticSize.Y
-    -- Sayfa, kategori düğmeleri ve arama alanından sonra gelsin.
     ACC_BasicsPage.LayoutOrder = 1000
     ACC_BasicsPage.Parent = tabAnanistanBasics
     Instance.new("UICorner", ACC_BasicsPage).CornerRadius = UDim.new(0, 10)
@@ -20839,12 +20806,14 @@ Kaynak sözlük örnekleri: kuvuk rarak = yemek yemek | kapay rarak = gitmek | g
         ACC_BasicsPageLabel.Text = ACC_BasicsPages[name] or "Kategori bulunamadı."
         ACC_BasicsPage.CanvasPosition = Vector2.new(0, 0)
     end
-    for _, categoryName in ipairs(ACC_BasicsOrder) do
-        local capturedName = categoryName
-        AddButton(tabAnanistanBasics, "AÇ: " .. categoryName, function()
-            ACC_ShowBasicsCategory(capturedName)
-        end)
-    end
+    coroutine.wrap(function()
+        for _, categoryName in ipairs(ACC_BasicsOrder) do
+            local capturedName = categoryName
+            AddButton(tabAnanistanBasics, "AÇ: " .. categoryName, function()
+                ACC_ShowBasicsCategory(capturedName)
+            end)
+        end
+    end)()
 
     local ACC_DictionarySearch = Instance.new("TextBox")
     ACC_DictionarySearch.Name = "AnancaDictionarySearch"
@@ -20865,8 +20834,6 @@ Kaynak sözlük örnekleri: kuvuk rarak = yemek yemek | kapay rarak = gitmek | g
     ACC_SearchPadding.PaddingLeft = UDim.new(0, 10)
     ACC_SearchPadding.PaddingRight = UDim.new(0, 10)
     ACC_SearchPadding.Parent = ACC_DictionarySearch
-    -- PDF-1, kök + ek kombinasyonlarıyla oluşturulmuş tekrar eden geniş bir liste.
-    -- Her kombinasyonu metne yüzlerce kez yazmak yerine aynı sözlüğü burada eksiksiz üretiriz.
     local ACC_LegacyRoots = {
         vam="biz", sapay="çok güzel", pum="güzel", pim="güzelim", voppa="evet",
         humba="hayır", sam="sen", pepega="ağır küfür", pepe="bebe", pan="tamam",
@@ -20890,8 +20857,6 @@ Kaynak sözlük örnekleri: kuvuk rarak = yemek yemek | kapay rarak = gitmek | g
                 end
             end
         end
-        -- Tam 11.000 maddelik çeviri sözlüğü de aynı aramaya dahildir.
-        -- Sonuç sayısı, panelin akıcı kalması için 100 ile sınırlandırılır.
         local expandedFound = 0
         for line in string.gmatch(ACC_ExpandedDictionaryData, "[^\n]+") do
             if string.find(string.lower(line), query, 1, true) then
@@ -20903,7 +20868,6 @@ Kaynak sözlük örnekleri: kuvuk rarak = yemek yemek | kapay rarak = gitmek | g
                 end
             end
         end
-        -- Eski PDF'deki kök/ek tabloları (normal ve sonuna eklenen "a" varyantı).
         for root, rootMeaning in pairs(ACC_LegacyRoots) do
             for ending, endingMeaning in pairs(ACC_LegacyEndings) do
                 local legacyWord = root .. ending
@@ -20920,6 +20884,8 @@ Kaynak sözlük örnekleri: kuvuk rarak = yemek yemek | kapay rarak = gitmek | g
         ACC_BasicsPage.CanvasPosition = Vector2.new(0, 0)
     end)
     ACC_ShowBasicsCategory("Sözlük: Genel")
+    end
+    ACC_BuildAnanistanArchive(ACC_ExpandedDictionaryData)
 end
 
 AddButton(tabUsers, "Temizleme", function()
@@ -20936,8 +20902,6 @@ AddButton(tabUsers, "Tüm Kullanıcıları Göster", function()
 end)
 _G.ACC_RefreshUserDirectory()
 
--- Onay verildiyse tek bir heartbeat döngüsü başlat. Önceki sürümde ikinci bir
--- ayrı döngü de aynı endpoint'e yazıyor ve durum etiketini birbiriyle eziyordu.
 if ACC_PresenceOptIn then
     ACC_UserDirectoryStatus.Text = "Paylaşım açık: güncel oturum kaydediliyor..."
     if _G.ACC_SharingStatusLabel then
@@ -20957,8 +20921,6 @@ else
     end
 end
 
--- Kullanıcılar sekmesi, paylaşım izninden bağımsız olarak dizini her 3 saniyede kontrol eder.
--- Önceki istek hâlâ sürüyorsa ACC_RefreshUserDirectory kendi kilidiyle üst üste istek açılmasını engeller.
 task.spawn(function()
     while true do
         task.wait(ACC_PRESENCE_LIST_REFRESH_SECONDS)
@@ -21349,7 +21311,6 @@ end)
 
 _G.ananistancommandcenterRefreshPlayersTab()
 
--- Bodycam tabı kaldırıldı
 if false then
 _G.ananistancommandcenterTabBodycamsTitle = AddLabel(_G.ananistancommandcenterTabBodycams, "ANANISTAN Bodycam")
 _G.ananistancommandcenterBodycamState.selectedPlayerLabel = AddLabel(_G.ananistancommandcenterTabBodycams, "Seçili Bodycam: " .. player.DisplayName)
@@ -21921,7 +21882,6 @@ sideList = gameNew("UIListLayout", {Padding = UDim.new(0, 5)}, gameSidebar)
 gameNew("UIPadding", {PaddingTop = UDim.new(0, 7), PaddingBottom = UDim.new(0, 7), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6)}, gameSidebar)
 gameGrid = gameNew("ScrollingFrame", {Size = UDim2.new(1, -162, 0, 292), Position = UDim2.new(0, 153, 0, 86), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 8}, gameLibrary)
 gameGridLayout = gameNew("UIGridLayout", {CellSize = UDim2.new(0, 145, 0, 100), CellPadding = UDim2.new(0, 10, 0, 10), SortOrder = Enum.SortOrder.LayoutOrder}, gameGrid)
--- Kartlar içerik alanına göre dört sütunla yeniden hesaplanır; dar ekranda taşmaz.
 local function updateGameGridCells()
     local width = gameGrid.AbsoluteSize.X
     if width <= 0 then return end
@@ -22204,14 +22164,12 @@ end
 
 do
 _ACCLibrary = {}
--- FIX: ikinci CreateTab("Scriptler") sekmeleri birleştirip bozuyordu. Mevcut tabScripts kullanılır.
 _ACCLibrary.scriptLibrary = tabScripts
 _ACCLibrary.scriptLibraryData = tDScripts
 if tDScripts and tDScripts.Btn then
     tDScripts.Btn.Visible = true
     tDScripts.Btn.LayoutOrder = 12
 end
--- Eski liste UI kalıntılarını temizle; absolute library layout ile çakışmasın
 for _, child in ipairs(tabScripts:GetChildren()) do
     if not child:IsA("UIListLayout") and not child:IsA("UIPadding") then
         pcall(function() child:Destroy() end)
@@ -22655,8 +22613,7 @@ AddLabel(tabSettings, "Seçtiğin Tuşlar:\nMenü Gizle/Aç: Ayarlar / Dizayn\nE
 _G.ACC_OpenedScripts = _G.ACC_OpenedScripts or {}
 _G.ACC_ScriptGuiPositions = _G.ACC_ScriptGuiPositions or {}
 
--- ANANISTAN CONFIG + AUTOEXEC + EKSTRA (fixed)
-do
+local function initSettingsExtras()
     local CFG = {
         folder = "ACC_Hub_Configs",
         settings = "ACC_Hub_Settings.json",
@@ -22896,8 +22853,6 @@ do
             end)
         end
 
-        -- Kaydedilmiş Sakura/özel tema bu sürümde açılışta geri yüklenmez.
-        -- Varsayılan görünüm sabit siyah-beyaz kalır.
         pcall(function() applyTheme("ϟϟ Theme") end)
 
         if data.walkSpeed then pcall(function() setWalkSpeed(tonumber(data.walkSpeed) or 16) end) end
@@ -22983,7 +22938,6 @@ do
             end
         end
 
-        -- Callback çağırmadan yalnızca görünümü senkronla; config yüklemek bir toggle'ı tersine çeviremez.
         pcall(function()
             ACC_SyncControl("Aim Lock", AA.aimLock)
             ACC_SyncControl("Trigger Bot", AA.triggerBot)
@@ -23131,7 +23085,6 @@ do
             entry.ZIndex = 7
             entry.LayoutOrder = #configListScroll:GetChildren()
             entry.Parent = configListScroll
-            -- registerObj(entry, "ButtonBG") -- tıklamada renk kaymasını engelle
             Instance.new("UICorner", entry).CornerRadius = UDim.new(0, 8)
 
             local accent = Instance.new("Frame")
@@ -23391,8 +23344,9 @@ AddButton(tabSettings, "Tüm Aimbot + ESP Kapat", function()
     end)
 end
 
+initSettingsExtras()
 
--- [[ ϟϟ YENİ SÜPER ÖZELLEŞTİRİLEBİLİR DİZAYN (CUSTOM DESIGNER) SEKMESİ ϟϟ ]] --
+
 AddLabel(tabDesigner, "Kendi Temanı Yarat (Real-Time)")
 menuKeyBtn = AddButton(tabDesigner, "Menü Aç/Kapat: [Insert]", function() end)
 menuKeyLabel = menuKeyBtn:FindFirstChildOfClass("TextLabel")
@@ -23519,7 +23473,6 @@ AddButton(tabDesigner, "Tasarladığım Temayı Uygula", function()
     applyTheme("Custom Designer")
 end)
 
--- [[ ϟϟ TEMA SLOTLARI YÖNETİMİ (PERSISTENT / HARD SAVE) ϟϟ ]] --
 
 slotsData = {}
 
@@ -23783,7 +23736,6 @@ AddButton(tabUlasim, "İsme Göre Işınlan", function()
     end
 end)
 
--- [[ WORKSPACE EXPLORER - STUDIO / LAZY / LOW DROP ]] 
 AddLabel(tabStudio, "Workspace Explorer")
 workspaceSelectedLabel = AddLabel(tabStudio, "Seçili: Yok")
 workspaceExplorerSearch = AddTextBox(tabStudio, "Workspace içinde ara...", function() end)
@@ -24133,7 +24085,6 @@ tD1.Frame.Visible = true
 
 applyTheme("ϟϟ Theme")
 
--- [[ BLACK & WHITE PASS // UI öğelerindeki mavi tonları griye çevir ]] --
 local function accGray(color)
     local luminance = math.floor(
         color.R * 0.299 * 255 +
@@ -24145,7 +24096,6 @@ end
 
 pcall(function()
     for _, object in ipairs(screenGui:GetDescendants()) do
-        -- Renk seçici HSV aracıdır; siyah-beyaz ana temadan etkilenmemelidir.
         local isColorPickerPart = colorPickerFrame and (object == colorPickerFrame or object:IsDescendantOf(colorPickerFrame))
         local isToggleRail = object:GetAttribute("IsToggleBg") == true
         if not isColorPickerPart and not isToggleRail then
@@ -24156,7 +24106,10 @@ pcall(function()
                     object.TextStrokeColor3 = accGray(object.TextStrokeColor3)
                 end
                 if object:IsA("ImageLabel") or object:IsA("ImageButton") then
-                    object.ImageColor3 = accGray(object.ImageColor3)
+                    local n = object.Name
+                    if n ~= "TabIcon" and n ~= "ACC_CloseIcon" then
+                        object.ImageColor3 = accGray(object.ImageColor3)
+                    end
                 end
             end
             if object:IsA("UIStroke") then
@@ -24173,11 +24126,9 @@ pcall(function()
     end
 end)
 
--- [[ ACC INTRO // interface itself animates in; visual effect stays behind UI ]] --
 function playACCInterfaceIntro()
     if not mainFrame or not mainFrame.Parent then return end
 
-    -- Hafif siyah-beyaz açılış: tek overlay, az sayıda UI öğesi ve kısa tween'ler.
     local introGui = Instance.new("ScreenGui")
     introGui.Name = "ACC_OptimizedIntro"
     introGui.ResetOnSpawn = false
@@ -24311,12 +24262,10 @@ function playACCInterfaceIntro()
     end)
 end
 
--- Intro sequence: fullscreen → interface
 task.spawn(function()
     if ACC_ENABLE_FULLSCREEN_INTRO then
         pcall(accShowFullscreenIntro)
     end
-    -- Intro efektindeki bir tween/ses hatası ana arayüzü düşürmesin.
     local introOk, introErr = pcall(playACCInterfaceIntro)
     if not introOk then
         pcall(function() accLog("Intro atlandı: " .. tostring(introErr), "warning") end)
@@ -24324,7 +24273,6 @@ task.spawn(function()
     end
 end)
 
--- [[ ACC SMART MOTION SYSTEM // AMBIENT PARALLAX + BREATHING GLASS ]] --
 accAmbientMotionAlive = true
 function accPlayAmbientCycle()
     task.spawn(function()
@@ -24388,11 +24336,9 @@ function accPlayAmbientCycle()
         end
     end)
 end
--- Ağır ambient/parallax animasyonu kapalı: UI açılışındaki GPU yükünü azaltır.
 accAmbientMotionAlive = false
 if ambientLayer then ambientLayer.Visible = false end
 
--- Glassmorphism nefes alma döngüsü
 task.spawn(function()
     while false and screenGui and screenGui.Parent do
         if mainFrame.Visible and screenGui.Enabled then
@@ -24419,7 +24365,6 @@ task.spawn(function()
     end
 end)
 
--- Hover watchdog
 task.spawn(function()
     while screenGui and screenGui.Parent do
         task.wait(0.35)
@@ -24462,7 +24407,6 @@ task.spawn(function()
     end
 end)
 
--- Ambient sweep loop
 task.spawn(function()
     while false and screenGui and screenGui.Parent do
         if mainFrame.Visible and screenGui.Enabled then
@@ -24477,13 +24421,10 @@ task.spawn(function()
     end
 end)
 
--- Insert ve ESP tuşları dinleyicileri
 if _G.AnanistanInsert then _G.AnanistanInsert:Disconnect() end
 _G.AnanistanInsert = UIS.InputBegan:Connect(function(input, gameProcessed)
-    -- Insert menü kısayolu GUI odağı/processed durumundan bağımsız çalışır.
     
     if input.KeyCode == menuToggleKey and not settingMenuKey then
-        -- Insert tek basışta aç/kapatır; gameProcessed kontrolüne takılmaz.
         pcall(function()
             local shouldOpen = not mainFrame.Visible
             if shouldOpen then
@@ -24501,9 +24442,6 @@ _G.AnanistanInsert = UIS.InputBegan:Connect(function(input, gameProcessed)
                 if glassSpecular then glassSpecular.BackgroundTransparency = 1 end
                 if glassChip then glassChip.BackgroundTransparency = 1 end
                 mainFrame.Position = UDim2.new(0.5, -510, 0.5, -340)
-                -- Açılışta tüm UI nesnelerine yeniden tema tween'i uygulama.
-                -- Bu işlem büyük arayüzlerde takılmaya neden oluyordu.
-                -- Insert ile menü açılırken arka plan blur uygulanmaz.
                 if blurEffect then
                     pcall(function()
                         blurEffect.Size = 0
@@ -24523,9 +24461,7 @@ _G.AnanistanInsert = UIS.InputBegan:Connect(function(input, gameProcessed)
                 if glassFrost then smoothTween(glassFrost, {BackgroundTransparency = 0.94}, 0.55) end
                 if glassSpecular then smoothTween(glassSpecular, {BackgroundTransparency = 0.55}, 0.5) end
                 if glassChip then smoothTween(glassChip, {BackgroundTransparency = 0.85}, 0.55) end
-                -- Menü açılışında blur tween'i kaldırıldı.
             else
-                -- Blur kapanışla aynı anda sıfırlanır; ekranda kalıcı bulanıklık bırakılmaz.
                 pcall(function()
                     if blurEffect then
                         TweenService:Create(blurEffect, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = 0}):Play()
@@ -24589,7 +24525,6 @@ _G.AnanistanInsert = UIS.InputBegan:Connect(function(input, gameProcessed)
     end
 end)
 
--- Click-TP dinleyicisi
 mouse = player:GetMouse()
 UIS.InputBegan:Connect(function(input, gameProcessed)
     if not gameProcessed and clickTPEnabled and input.UserInputType == Enum.UserInputType.MouseButton1 and UIS:IsKeyDown(Enum.KeyCode.LeftControl) then
@@ -24601,7 +24536,6 @@ UIS.InputBegan:Connect(function(input, gameProcessed)
     end
 end)
 
--- Reload kancası
 _G.ananistancommandcenterReload = function()
     if type(_G.ananistancommandcenterReloadSource) ~= "string" then
         pcall(function()
@@ -24624,7 +24558,6 @@ _G.ananistancommandcenterReload = function()
 end
 
 
--- [[ THEME / STYLE CONFIG (ayrı kayıtlar) ]] --
 do
     local THEME_CFG_FOLDER = "ACC_Hub_ThemeConfigs"
     local function themePath(name)
@@ -24694,7 +24627,6 @@ do
     end)
 end
 
--- [[ ACC SCRIPT TARAMA / RUNTIME INTEGRITY REPORT ]] --
 do
     local scanTitle = AddLabel(tabScan, "ACC SCRIPT TARAMA")
     local scanHint = AddLabel(tabScan,
@@ -24788,7 +24720,6 @@ do
             "Arayüz callback denetimi",
             string.format("%d kontrol incelendi; %d callback eksik; %d UI öğesi kopuk", scanned, missingCallbacks, orphaned))
 
-        -- Tarama butonu ve rapor kutusu da kontrol listesine dahil edildiğinden raporu ürettikten sonra kendisini de sayar.
         table.insert(lines, "")
         table.insert(lines, string.format("ÖZET: %d başarılı | %d hata | %d uyarı | %d kontrol", passed, failed, warnings, scanned))
         table.insert(lines, "Not: Callback'ler güvenlik için otomatik çalıştırılmaz. Dış servislerin, oyun içi koşulların ve teleport'un gerçek başarısı yalnızca bu statik/runtime kontrollerle garanti edilemez.")
