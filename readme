@@ -1,4 +1,5 @@
-
+-- [[ ϟϟ ACC HUB // COMMAND CENTER EDITION ϟϟ ]] --
+-- [[ Servisler ve temel başlangıç ayarları ]]
 UIS = game:GetService("UserInputService")
 TweenService = game:GetService("TweenService")
 CoreGui = game:GetService("CoreGui")
@@ -1037,6 +1038,7 @@ function runGrapple()
     loadstring(game:HttpGet("https://raw.githubusercontent.com/0Ben1/fe/main/obf_E872F3ky4888TSVdj6Adgi1hSLtM038AyxVpTVw07QA3QUDcI3sxmuD869hYR4id.lua.txt"))()
 end
 
+-- [[ ESP sistemi: oyuncu etiketleri, kutular, sağlık ve duvar görünürlüğü ]]
 espObjects = {}
 espEnabled = false
 espExpanded = false
@@ -1068,6 +1070,7 @@ colorPresets = {
 }
 friendCache = {}
 
+-- [[ ESP yardımcıları: arkadaş kontrolü ve renk seçimi ]]
 function isFriend(target)
     if friendCache[target.UserId] ~= nil then
         return friendCache[target.UserId]
@@ -2567,8 +2570,8 @@ bgImageLabel.ScaleType = Enum.ScaleType.Crop
 bgImageLabel.ZIndex = 2
 bgImageLabel.Parent = mainFrame
 
-local ACC_FlagBackgroundEnabled = true
-local ACC_FlagBackgroundSettingsFile = "ACC_FLAG_BACKGROUND_V1.txt"
+local ACC_FlagBackgroundEnabled = false
+local ACC_FlagBackgroundSettingsFile = "ACC_FLAG_BACKGROUND_V2.txt"
 mainFrame:SetAttribute("ACC_FlagProminence", 60)
 pcall(function()
     if type(isfile) == "function" and type(readfile) == "function"
@@ -2593,7 +2596,20 @@ ACC_FlagBackground.ImageTransparency = 1 - ((mainFrame:GetAttribute("ACC_FlagPro
 ACC_FlagBackground.ScaleType = Enum.ScaleType.Crop
 ACC_FlagBackground.ZIndex = 2
 ACC_FlagBackground.Visible = ACC_FlagBackgroundEnabled
-ACC_FlagBackground.Parent = mainFrame
+
+local ACC_FlagClip = Instance.new("Frame")
+ACC_FlagClip.Name = "ACC_AnanistanFlagClip"
+ACC_FlagClip.Size = UDim2.new(1, 0, 1, 0)
+ACC_FlagClip.Position = UDim2.new(0, 0, 0, 0)
+ACC_FlagClip.BackgroundTransparency = 1
+ACC_FlagClip.BorderSizePixel = 0
+ACC_FlagClip.ClipsDescendants = true
+ACC_FlagClip.ZIndex = 2
+ACC_FlagClip.Parent = mainFrame
+local ACC_FlagClipCorner = Instance.new("UICorner")
+ACC_FlagClipCorner.CornerRadius = UDim.new(0, 16)
+ACC_FlagClipCorner.Parent = ACC_FlagClip
+ACC_FlagBackground.Parent = ACC_FlagClip
 
 local ACC_FlagBackgroundTween
 if ACC_FlagBackgroundEnabled then
@@ -3431,6 +3447,7 @@ contentOverlayGrad.Parent = contentOverlay
 tabs = {}
 activeTab = nil
 tabSwitchToken = 0
+local ACC_TabDragSuppressClick = false
 
 local ACC_TabGlyphShapes = {
     ["Ana Sayfa"] = { {"l",10,2,17,8},{"l",17,8,17,18},{"l",17,18,3,18},{"l",3,18,3,8},{"l",3,8,10,2},{"l",8,18,8,12},{"l",8,12,12,12},{"l",12,12,12,18} },
@@ -3563,7 +3580,7 @@ function CreateTab(name)
         ["Dizayn"] = 109159908475291,
         ["Oyuncular"] = 136214937167329,
         ["Kullanıcılar"] = 139447532859332,
-        ["Ananistan Basics"] = 126019168353254,
+        ["Ananistan"] = 126019168353254,
         ["Scriptler"] = 126735253159475,
         ["Mesajlar"] = 86724140566453,
         ["Tarama"] = 95001489752027,
@@ -3736,7 +3753,11 @@ function CreateTab(name)
         smoothTween(scroll, {Position = UDim2.new(0, 0, 0, 0)}, 0.28)
     end
 
-    tabBtn.MouseButton1Click:Connect(selectTab)
+    tabBtn.MouseButton1Click:Connect(function()
+        if not ACC_TabDragSuppressClick then
+            selectTab()
+        end
+    end)
     tabBtn.MouseEnter:Connect(function()
         if activeTab ~= tabData then
             tabBtn:SetAttribute("ACC_Hovered", true)
@@ -3759,7 +3780,7 @@ local ACC_Translations = {
     ["Forumlar"] = "Forums", ["Sosyal"] = "Social",
     ["Studio"] = "Studio", ["Oyunlar"] = "Games", ["Grapple"] = "Grapple", ["Görseller"] = "Visuals",
     ["Aimbot"] = "Aimbot", ["Dizayn"] = "Design", ["Oyuncular"] = "Players", ["Kullanıcılar"] = "Users",
-    ["Scriptler"] = "Scripts", ["Ananistan Basics"] = "Ananistan Basics", ["Stil"] = "Style", ["Menü Bilgileri"] = "Menu Information",
+    ["Scriptler"] = "Scripts", ["Ananistan"] = "Ananistan", ["Stil"] = "Style", ["Menü Bilgileri"] = "Menu Information",
     ["Seçtiğin Tuşlar:"] = "Your Keybinds:", ["ACC Config Manager"] = "ACC Config Manager",
     ["Kayıtlı Configler (tıkla = yükle)"] = "Saved Configs (click to load)", ["Kaydet"] = "Save",
     ["Yükle"] = "Load", ["Sil"] = "Delete", ["Listeyi Yenile"] = "Refresh List",
@@ -4628,7 +4649,7 @@ AA = {
     autoAimPart = false,
     wallCheck = false, -- AIMBOT duvar kontrolü
     fovVisible = false,
-    fovColor = Color3.fromRGB(65, 190, 255),
+    fovColor = Color3.fromRGB(160, 160, 160),
     fovThickness = 1.5,
     fovTransparency = 0.18,
     hold = {aimLock = false, triggerBot = false},
@@ -4684,6 +4705,7 @@ task.spawn(function()
     end
 end)
 
+-- [[ Görüş hattı kontrolü: kamera ile hedef arasındaki engelleri denetler ]]
 function AA.isPartVisible(part)
     if not part then return false end
     local cam = workspace.CurrentCamera
@@ -5435,7 +5457,7 @@ tabDesigner, tD8 = CreateTab("Dizayn")
 tabSlots, tD9 = tabDesigner, tD8
 _G.ananistancommandcenterTabPlayers, _G.ananistancommandcenterTabPlayersData = CreateTab("Oyuncular")
 tabUsers, tDUsers = CreateTab("Kullanıcılar")
-tabAnanistanBasics, tDAnanistanBasics = CreateTab("Ananistan Basics")
+tabAnanistanBasics, tDAnanistanBasics = CreateTab("Ananistan")
 tabMessages, tDMessages = CreateTab("Mesajlar")
 tabScripts, tDScripts = CreateTab("Scriptler")
 tabScan, tDScan = CreateTab("Tarama")
@@ -5455,6 +5477,237 @@ tDPrivacy.Btn.LayoutOrder = 17
 tDForum.Btn.LayoutOrder = 18
 tDSocial.Btn.LayoutOrder = 19
 tD4.Btn.LayoutOrder = 99
+
+-- Soldaki dikey sekmeler, basılı tutup yukarı/aşağı sürüklenerek sıralanabilir.
+do
+    local ACC_TabDragState = nil
+    local ACC_TabDragInputConnections = {}
+
+    local function ACC_CanReorderTabs()
+        -- UIListLayout has no Enabled property; confirm the layout is still attached.
+        return tabLayout
+            and tabLayout.Parent == tabNav
+            and tabLayout.FillDirection == Enum.FillDirection.Vertical
+            and tabNav.ScrollingDirection == Enum.ScrollingDirection.Y
+            and _G.ACC_MergedTabsEnabled ~= true
+            and _G.ACC_FreeDesignMode ~= true
+    end
+
+    local function ACC_GetOrderedTabs()
+        local ordered = {}
+        for creationIndex, item in ipairs(tabs) do
+            if item.Btn and item.Btn.Parent == tabNav then
+                table.insert(ordered, {
+                    item = item,
+                    creationIndex = creationIndex,
+                    layoutOrder = item.Btn.LayoutOrder
+                })
+            end
+        end
+        table.sort(ordered, function(a, b)
+            if a.layoutOrder == b.layoutOrder then
+                return a.creationIndex < b.creationIndex
+            end
+            return a.layoutOrder < b.layoutOrder
+        end)
+        local result = {}
+        for _, entry in ipairs(ordered) do
+            table.insert(result, entry.item)
+        end
+        return result
+    end
+
+    local function ACC_SetTabOrder(ordered)
+        for index, item in ipairs(ordered) do
+            item.Btn.LayoutOrder = index
+        end
+    end
+
+    local function ACC_StartTabDrag(state)
+        if not state or state.dragging or not state.tab.Btn.Parent then return end
+        if not ACC_CanReorderTabs() then return end
+
+        state.dragging = true
+        ACC_TabDragSuppressClick = true
+        local button = state.tab.Btn
+        state.savedVisuals = {}
+
+        local function dim(object)
+            if not object:IsA("GuiObject") then return end
+            local saved = {BackgroundTransparency = object.BackgroundTransparency}
+            if object:IsA("TextLabel") or object:IsA("TextButton") then
+                saved.TextTransparency = object.TextTransparency
+            elseif object:IsA("ImageLabel") or object:IsA("ImageButton") then
+                saved.ImageTransparency = object.ImageTransparency
+            end
+            state.savedVisuals[object] = saved
+            object.BackgroundTransparency = math.max(object.BackgroundTransparency, 0.52)
+            if saved.TextTransparency ~= nil then object.TextTransparency = math.max(saved.TextTransparency, 0.48) end
+            if saved.ImageTransparency ~= nil then object.ImageTransparency = math.max(saved.ImageTransparency, 0.48) end
+        end
+
+        dim(button)
+        for _, object in ipairs(button:GetDescendants()) do dim(object) end
+
+        local ghost = button:Clone()
+        ghost.Name = "ACC_TabDragGhost"
+        ghost.AnchorPoint = Vector2.new(0, 0)
+        ghost.Size = UDim2.fromOffset(button.AbsoluteSize.X, button.AbsoluteSize.Y)
+        ghost.Position = UDim2.fromOffset(
+            button.AbsolutePosition.X - mainFrame.AbsolutePosition.X,
+            button.AbsolutePosition.Y - mainFrame.AbsolutePosition.Y
+        )
+        ghost.ZIndex = 100
+        ghost.Active = false
+        ghost.Selectable = false
+        ghost.AutoButtonColor = false
+        ghost.Parent = mainFrame
+        for _, object in ipairs(ghost:GetDescendants()) do
+            if object:IsA("GuiObject") then
+                object.ZIndex = math.max(object.ZIndex, 101)
+                object.Active = false
+            end
+        end
+        state.ghost = ghost
+        state.grabOffsetY = state.pressPosition.Y - button.AbsolutePosition.Y
+        state.baseX = button.AbsolutePosition.X - mainFrame.AbsolutePosition.X
+        TweenService:Create(
+            ghost,
+            TweenInfo.new(0.12, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+            {Size = UDim2.fromOffset(button.AbsoluteSize.X + 5, button.AbsoluteSize.Y + 3)}
+        ):Play()
+    end
+
+    local function ACC_RestoreDraggedTab(state)
+        if not state then return end
+        for object, saved in pairs(state.savedVisuals or {}) do
+            if object and object.Parent then
+                pcall(function()
+                    object.BackgroundTransparency = saved.BackgroundTransparency
+                    if saved.TextTransparency ~= nil then object.TextTransparency = saved.TextTransparency end
+                    if saved.ImageTransparency ~= nil then object.ImageTransparency = saved.ImageTransparency end
+                end)
+            end
+        end
+        if state.ghost then pcall(function() state.ghost:Destroy() end) end
+    end
+
+    local function ACC_ReorderDraggedTab(state, mouseY)
+        local ordered = ACC_GetOrderedTabs()
+        local withoutDragged = {}
+        local currentIndex = nil
+        for index, item in ipairs(ordered) do
+            if item == state.tab then
+                currentIndex = index
+            else
+                table.insert(withoutDragged, item)
+            end
+        end
+        if not currentIndex then return end
+
+        local insertIndex = #withoutDragged + 1
+        local targetTab = nil
+        for index, item in ipairs(withoutDragged) do
+            local midpoint = item.Btn.AbsolutePosition.Y + item.Btn.AbsoluteSize.Y * 0.5
+            if mouseY < midpoint then
+                insertIndex = index
+                targetTab = item
+                break
+            end
+            targetTab = item
+        end
+
+        if insertIndex == currentIndex then return end
+        table.insert(withoutDragged, insertIndex, state.tab)
+        ACC_SetTabOrder(withoutDragged)
+
+    end
+
+    -- Capture the press globally instead of relying on each TextButton's InputBegan.
+    -- ScrollingFrames / overlays can otherwise swallow the button event on some executors.
+    local function ACC_FindTabAtPosition(position)
+        local ok, hitObjects = pcall(function()
+            return UIS:GetGuiObjectsAtPosition(position.X, position.Y)
+        end)
+        if not ok or type(hitObjects) ~= "table" then return nil end
+
+        for _, hit in ipairs(hitObjects) do
+            for _, item in ipairs(tabs) do
+                local button = item.Btn
+                if button and button.Parent and (hit == button or hit:IsDescendantOf(button)) then
+                    return item
+                end
+            end
+        end
+        return nil
+    end
+
+    ACC_TabDragInputConnections.began = UIS.InputBegan:Connect(function(input, gameProcessed)
+        if input.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
+        if ACC_TabDragState or not ACC_CanReorderTabs() then return end
+
+        local item = ACC_FindTabAtPosition(input.Position)
+        if not item then return end
+
+        ACC_TabDragState = {
+            tab = item,
+            pressPosition = input.Position,
+            dragging = false,
+            savedVisuals = {}
+        }
+    end)
+
+    ACC_TabDragInputConnections.changed = UIS.InputChanged:Connect(function(input)
+        local state = ACC_TabDragState
+        if not state or input.UserInputType ~= Enum.UserInputType.MouseMovement then return end
+        if not state.tab or not state.tab.Btn or not state.tab.Btn.Parent then return end
+
+        local delta = input.Position - state.pressPosition
+        if not state.dragging then
+            -- A clear vertical movement starts the drag; horizontal movement is ignored.
+            if math.abs(delta.Y) < 7 or math.abs(delta.Y) < math.abs(delta.X) then return end
+            ACC_StartTabDrag(state)
+            if not state.dragging then return end
+        end
+
+        local navTop = tabNav.AbsolutePosition.Y - mainFrame.AbsolutePosition.Y
+        local navBottom = navTop + tabNav.AbsoluteSize.Y
+        local ghostHeight = state.ghost and state.ghost.AbsoluteSize.Y or state.tab.Btn.AbsoluteSize.Y
+        local localY = math.clamp(
+            input.Position.Y - mainFrame.AbsolutePosition.Y - state.grabOffsetY,
+            navTop,
+            math.max(navTop, navBottom - ghostHeight)
+        )
+        if state.ghost then
+            -- Y-only drag: X is captured once at grab time and never follows the pointer.
+            state.ghost.Position = UDim2.fromOffset(state.baseX, localY)
+        end
+        ACC_ReorderDraggedTab(state, input.Position.Y)
+    end)
+
+    ACC_TabDragInputConnections.ended = UIS.InputEnded:Connect(function(input)
+        if input.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
+        local state = ACC_TabDragState
+        if not state then return end
+        ACC_TabDragState = nil
+        if state.dragging then
+            ACC_RestoreDraggedTab(state)
+            task.delay(0.18, function() ACC_TabDragSuppressClick = false end)
+        else
+            ACC_TabDragSuppressClick = false
+        end
+    end)
+
+    screenGui.AncestryChanged:Connect(function(_, parent)
+        if parent == nil then
+            for _, connection in pairs(ACC_TabDragInputConnections) do
+                if connection then pcall(function() connection:Disconnect() end) end
+            end
+            ACC_RestoreDraggedTab(ACC_TabDragState)
+            ACC_TabDragState = nil
+        end
+    end)
+end
 
 do -- ACC performance mode + merged tab navigation
     local compactGroups = {}
@@ -5613,18 +5866,49 @@ do -- ACC performance mode + merged tab navigation
     end)
 end
 
+-- Özellik: Sürüm Bilgileri
 AddLabel(tabChangelogs, "Sürüm Bilgileri")
+-- Özellik: Mevcut sürüm
 AddLabel(tabChangelogs, "Mevcut sürüm", false)
+-- Özellik: ACC HUB // COMMAND CENTER EDITION
 AddLabel(tabChangelogs, "ACC HUB // COMMAND CENTER EDITION", false)
+-- Özellik: Arayüz ve gezinme
 AddLabel(tabChangelogs, "Arayüz ve gezinme", false)
+-- Özellik: Sekmeli ACC Hub arayüzü ve animasyonlu sekme geçişleri.
 AddLabel(tabChangelogs, "Sekmeli ACC Hub arayüzü ve animasyonlu sekme geçişleri.", true)
+-- Özellik: Tema ve görünüm
 AddLabel(tabChangelogs, "Tema ve görünüm", false)
+-- Özellik: Birden fazla tema seçeneği ve arayüz dili tercihi.
 AddLabel(tabChangelogs, "Birden fazla tema seçeneği ve arayüz dili tercihi.", true)
+-- Özellik: Araçlar ve sistemler
 AddLabel(tabChangelogs, "Araçlar ve sistemler", false)
+-- Özellik: Oyuncu, ulaşım, Studio, oyun, görsel ve script araçları.
 AddLabel(tabChangelogs, "Oyuncu, ulaşım, Studio, oyun, görsel ve script araçları.", true)
+-- Özellik: FPS unlocker desteği, tarama raporu ve yapılandırma araçları.
 AddLabel(tabChangelogs, "FPS unlocker desteği, tarama raporu ve yapılandırma araçları.", true)
+-- Özellik: Güvenlik ve kararlılık
 AddLabel(tabChangelogs, "Güvenlik ve kararlılık", false)
+-- Özellik: Kullanıcı dizini katılımı açık rızaya bağlıdır; izin tercihi cihazda saklanabilir.
 AddLabel(tabChangelogs, "Kullanıcı dizini katılımı açık rızaya bağlıdır; izin tercihi cihazda saklanabilir.", true)
+-- Özellik: SON DÜZENLEMELER
+AddLabel(tabChangelogs, "SON DÜZENLEMELER", false)
+-- Özellik: arayüz kontrolü
+AddLabel(tabChangelogs, "Ananistan bayrağı varsayılan olarak kapalıdır; arka plan görseli yuvarlatılmış kırpma alanına alındı.", true)
+-- Özellik: Gizlilik sekmesindeki gelen kullanıcı komutları izni daima açık olarak ayarlandı.
+AddLabel(tabChangelogs, "Gizlilik sekmesindeki gelen kullanıcı komutları izni daima açık olarak ayarlandı.", true)
+-- Özellik: arayüz kontrolü
+AddLabel(tabChangelogs, "Soldaki dikey sekmeler basılı tutularak yukarı/aşağı sürüklenebilir; sıralama animasyonla güncellenir.", true)
+-- Özellik: FOV çemberinin varsayılan rengi mavi yerine gri yapıldı.
+AddLabel(tabChangelogs, "FOV çemberinin varsayılan rengi mavi yerine gri yapıldı.", true)
+-- Özellik: Aim Part ayarları ANANISTAN Hedef kategorisi altında birleştirildi.
+AddLabel(tabChangelogs, "Aim Part ayarları ANANISTAN Hedef kategorisi altında birleştirildi.", true)
+-- Özellik: Aimbot duvar kontrolü Aimbot sekmesinde, ESP duvar kontrolü Görseller sekmesindedir.
+AddLabel(tabChangelogs, "Aimbot duvar kontrolü Aimbot sekmesinde, ESP duvar kontrolü Görseller sekmesindedir.", true)
+-- Özellik: Arayüz kontrolleri ve ana sistem bölümlerine -- açıklama yorumları eklendi.
+AddLabel(tabChangelogs, "Arayüz kontrolleri ve ana sistem bölümlerine -- açıklama yorumları eklendi.", true)
+-- Özellik: Ananistan Basics sekmesinin görünen adı Ananistan olarak kısaltıldı.
+AddLabel(tabChangelogs, "Ananistan Basics sekmesinin görünen adı Ananistan olarak kısaltıldı.", true)
+-- Özellik: arayüz kontrolü
 AddLabel(tabChangelogs, "Not: Bu liste, dosyada bulunan özelliklerin özetidir; önceki sürümlere ait değişiklik geçmişi değildir.", true)
 
 ACC_MessageDoNotDisturb = false
@@ -5650,15 +5934,20 @@ _G.ACC_AddACCMessage = function(title, text)
     ACC_AddMessage("acc", "[" .. tostring(title or "ACC") .. "] " .. tostring(text or ""))
 end
 
+-- Özellik: MESAJLAR
 AddLabel(tabMessages, "MESAJLAR")
+-- Özellik: ACC bildirimleri ve oyun içi sohbet burada tutulur.
 AddLabel(tabMessages, "ACC bildirimleri ve oyun içi sohbet burada tutulur.", true)
+-- Özellik: Mesajları gizleme (rahatsız etme)
 AddToggle(tabMessages, "Mesajları gizleme (rahatsız etme)", false, function(state)
     ACC_MessageDoNotDisturb = state and true or false
 end)
+-- Özellik: ACC
 AddButton(tabMessages, "ACC", function()
     ACC_ActiveMessageLog = "acc"
     ACC_RenderMessageLog()
 end)
+-- Özellik: Oyun İçi
 AddButton(tabMessages, "Oyun İçi", function()
     ACC_ActiveMessageLog = "game"
     ACC_RenderMessageLog()
@@ -6006,7 +6295,9 @@ end
 
 local stylePage, styleTabData = CreateTab("Stil")
 styleTabData.Btn.LayoutOrder = 14
+-- Özellik: ARAYÜZ STİLLERİ
 AddLabel(stylePage, "ARAYÜZ STİLLERİ", false)
+-- Özellik: arayüz kontrolü
 AddLabel(stylePage, "Sekmelerin konumunu ve arayüzün görünümünü değiştiren stillerden birini seç. ANA UI orijinal tasarımdır.", true)
 for index, styleName in ipairs(accStyleNames) do
     local button = AddButton(stylePage, styleName, function()
@@ -6364,15 +6655,21 @@ local function accCreateProfileHeader(parent)
 end
 
 accCreateProfileHeader(tabMain)
+-- Özellik: Ananistan Command Center
 AddLabel(tabMain, "Ananistan Command Center", false)
+-- Özellik: Kontrol paneli • canlı oturum bilgileri • hızlı erişim
 AddLabel(tabMain, "Kontrol paneli • canlı oturum bilgileri • hızlı erişim", true)
 dashboardStats = AddLabel(tabMain, "Yükleniyor...", true)
 dashboardQuick = AddLabel(tabMain, "QUICK ACCESS", false)
+-- Özellik: Komut Paletini Aç  [Ctrl + K]
 AddButton(tabMain, "Komut Paletini Aç  [Ctrl + K]", function()
     if _G.ACC_OpenCommandPalette then _G.ACC_OpenCommandPalette() end
 end)
+-- Özellik: Tema Stüdyosuna Git
 AddButton(tabMain, "Tema Stüdyosuna Git", function() if tD8 and tD8.Select then tD8.Select() end end)
+-- Özellik: Ayarlar ve Profil Yönetimi
 AddButton(tabMain, "Ayarlar ve Profil Yönetimi", function() if tD4 and tD4.Select then tD4.Select() end end)
+-- Özellik: Oyuncu Araçlarına Git
 AddButton(tabMain, "Oyuncu Araçlarına Git", function() if tD2 and tD2.Select then tD2.Select() end end)
 
 paletteShade = Instance.new("TextButton")
@@ -6577,6 +6874,7 @@ local accFreeDesignStrokes = {}
 local accFreeDesignKnown = {}
 for _, item in ipairs(accFreeDesignTargets) do accFreeDesignKnown[item.id] = true end
 local accFreeDesignPrepared = false
+local accFreeDesignDetachedLayouts = {}
 local function accFreeDesignAttach(item)
     local object = item.object
     if object:GetAttribute("ACC_FreeDesignBound") then return end
@@ -6600,7 +6898,10 @@ local function accFreeDesignPrepareAll()
     accFreeDesignPrepared = true
     local function freezeChildren(parent, prefix)
         local layout = parent:FindFirstChildOfClass("UIListLayout")
-        if layout then layout.Enabled = false end
+        if layout then
+            table.insert(accFreeDesignDetachedLayouts, {layout = layout, parent = parent})
+            layout.Parent = nil
+        end
         local index = 0
         for _, object in ipairs(parent:GetChildren()) do
             if object:IsA("GuiObject") and object.Visible then
@@ -6693,11 +6994,12 @@ local function accFreeDesignReset()
             item.object.Position = UDim2.new(p[1], p[2], p[3], p[4])
         end
     end
-    if tabLayout then tabLayout.Enabled = true end
-    for _, tab in ipairs(tabs) do
-        local layout = tab.Frame and tab.Frame:FindFirstChildOfClass("UIListLayout")
-        if layout then layout.Enabled = true end
+    for _, entry in ipairs(accFreeDesignDetachedLayouts) do
+        if entry.layout and entry.parent then
+            entry.layout.Parent = entry.parent
+        end
     end
+    table.clear(accFreeDesignDetachedLayouts)
     for i = #accFreeDesignTargets, 1, -1 do
         if accFreeDesignTargets[i].dynamic then
             accFreeDesignKnown[accFreeDesignTargets[i].id] = nil
@@ -6727,34 +7029,35 @@ for _, item in ipairs(accFreeDesignTargets) do
     end
 end
 local accFreeDesignButton
-accFreeDesignButton = AddButton(tabDesigner, "DÜZENLEME MODU: KAPALI", function()
-    accFreeDesignSet(not accFreeDesignMode)
-    local label = accFreeDesignButton and accFreeDesignButton:FindFirstChildWhichIsA("TextLabel")
-    if label then label.Text = accFreeDesignMode and "DÜZENLEME MODU: AÇIK" or "DÜZENLEME MODU: KAPALI" end
-end)
-AddButton(tabDesigner, "YERLERİ KAYDET", accFreeDesignSave)
-AddButton(tabDesigner, "YERLERİ SIFIRLA", accFreeDesignReset)
-task.defer(function() accFreeDesignLoad(true) end)
 
+
+-- Özellik: THEME STUDIO / LIVE CUSTOMIZATION
 AddLabel(tabDesigner, "THEME STUDIO / LIVE CUSTOMIZATION", false)
+-- Özellik: Özel vurgu rengi, arayüz ölçeği ve animasyon hızını canlı düzenle.
 AddLabel(tabDesigner, "Özel vurgu rengi, arayüz ölçeği ve animasyon hızını canlı düzenle.", true)
+-- Özellik: Özel vurgu rengi
 AddColorPicker(tabDesigner, "Özel vurgu rengi", themeData["Custom Designer"].Accent, function(color)
     themeData["Custom Designer"].Accent = color
     accLog("Custom accent updated")
 end)
 
+-- Özellik: Özel ana arka plan
 AddColorPicker(tabDesigner, "Özel ana arka plan", themeData["Custom Designer"].MainBG, function(color)
     themeData["Custom Designer"].MainBG = color
 end)
+-- Özellik: Özel üst çubuk / sekme paneli
 AddColorPicker(tabDesigner, "Özel üst çubuk / sekme paneli", themeData["Custom Designer"].TopbarBG, function(color)
     themeData["Custom Designer"].TopbarBG = color
 end)
+-- Özellik: Özel buton rengi
 AddColorPicker(tabDesigner, "Özel buton rengi", themeData["Custom Designer"].ButtonBG, function(color)
     themeData["Custom Designer"].ButtonBG = color
 end)
+-- Özellik: Özel yazı rengi
 AddColorPicker(tabDesigner, "Özel yazı rengi", themeData["Custom Designer"].Text, function(color)
     themeData["Custom Designer"].Text = color
 end)
+-- Özellik: Özel pasif sekme rengi
 AddColorPicker(tabDesigner, "Özel pasif sekme rengi", themeData["Custom Designer"].UnselectedTabBtn, function(color)
     themeData["Custom Designer"].UnselectedTabBtn = color
 end)
@@ -6765,17 +7068,24 @@ end)
 setMotion = AddSlider(tabDesigner, "Animasyon hızı", 0.45, 1.8, 1, function(value)
     accMotionMultiplier = 1 / math.max(0.05, value)
 end)
+-- Özellik: Arayüz ölçeğini sıfırla
 AddButton(tabDesigner, "Arayüz ölçeğini sıfırla", function() menuUserScale = 1; setScale(1); menuScale.Scale = 1 end)
+-- Özellik: Animasyon hızını sıfırla
 AddButton(tabDesigner, "Animasyon hızını sıfırla", function() setMotion(1); accMotionMultiplier = 1 end)
+-- Özellik: Tema Stüdyosu: Özel temayı uygula
 AddButton(tabDesigner, "Tema Stüdyosu: Özel temayı uygula", function() applyTheme("Custom Designer"); accNotify("Tema uygulandı", "Custom Designer aktif", 2) end)
 
+-- Özellik: WIDGET SYSTEM
 AddLabel(tabDesigner, "WIDGET SYSTEM", false)
+-- Özellik: Canlı alt durum çubuğu
 AddToggle(tabDesigner, "Canlı alt durum çubuğu", true, function(state)
     bottomBar.Visible = state
 end)
+-- Özellik: Ambient arka plan efektleri
 AddToggle(tabDesigner, "Ambient arka plan efektleri", true, function(state)
     if ambientLayer then ambientLayer.Visible = state end
 end)
+-- Özellik: Blur efekti
 AddToggle(tabDesigner, "Blur efekti", true, function(state)
     if blurEffect then blurEffect.Size = state and 8 or 0 end
 end)
@@ -6823,7 +7133,9 @@ local function ACC_SaveIncomingSoundSettings()
 end
 ACC_LoadIncomingSoundSettings()
 
+-- Özellik: GÖRÜNÜM
 AddLabel(tabSettings, "GÖRÜNÜM", false)
+-- Özellik: Ananistan Bayrağı Arka Planı
 AddToggle(tabSettings, "Ananistan Bayrağı Arka Planı", ACC_FlagBackgroundEnabled, function(state)
     ACC_FlagBackgroundEnabled = state == true
     ACC_FlagBackground.Visible = ACC_FlagBackgroundEnabled
@@ -6854,6 +7166,7 @@ AddToggle(tabSettings, "Ananistan Bayrağı Arka Planı", ACC_FlagBackgroundEnab
     end)
 end)
 
+-- Özellik: Bayrak Belirginliği (%)
 AddSlider(tabSettings, "Bayrak Belirginliği (%)", 0, 100, mainFrame:GetAttribute("ACC_FlagProminence") or 60, function(value)
     value = math.clamp(math.floor(value + 0.5), 0, 100)
     mainFrame:SetAttribute("ACC_FlagProminence", value)
@@ -6868,8 +7181,10 @@ AddSlider(tabSettings, "Bayrak Belirginliği (%)", 0, 100, mainFrame:GetAttribut
     end)
 end)
 
+-- Özellik: NOTIFICATION CENTER
 AddLabel(tabSettings, "NOTIFICATION CENTER", false)
 notificationSummary = AddLabel(tabSettings, "Henüz bildirim yok.", true)
+-- Özellik: Bildirim geçmişini yenile
 AddButton(tabSettings, "Bildirim geçmişini yenile", function()
     local lines = {}
     for i = 1, math.min(#accNotificationHistory, 8) do
@@ -6878,20 +7193,28 @@ AddButton(tabSettings, "Bildirim geçmişini yenile", function()
     end
     notificationSummary.Text = #lines > 0 and table.concat(lines, "\n") or "Henüz bildirim yok."
 end)
+-- Özellik: Test bildirimi gönder
 AddButton(tabSettings, "Test bildirimi gönder", function() accNotify("ACC Hub", "Bildirim merkezi düzgün çalışıyor.", 3) end)
+-- Özellik: Gelen TELL mesaj sesi (18595195017)
 AddToggle(tabSettings, "Gelen TELL mesaj sesi (18595195017)", ACC_TellSoundEnabled, function(state)
     ACC_TellSoundEnabled = state and true or false
     ACC_SaveTellSoundSetting()
     accNotify("ACC Pager", ACC_TellSoundEnabled and "Mesaj sesi açıldı." or "Mesaj sesi kapatıldı.", 3)
 end)
+-- Özellik: Bildirim geçmişini temizle
 AddButton(tabSettings, "Bildirim geçmişini temizle", function()
     for i = #accNotificationHistory, 1, -1 do table.remove(accNotificationHistory, i) end
     notificationSummary.Text = "Bildirim geçmişi temizlendi."
 end)
+-- Özellik: AUTO FPS UNLOCKER: HER ZAMAN AÇIK
 AddLabel(tabSettings, "AUTO FPS UNLOCKER: HER ZAMAN AÇIK", false)
+-- Özellik: function
 AddLabel(tabSettings, type(setfpscap) == "function" and "Durum: Executor FPS kilidi kaldırma desteği algılandı | hedef: 1000 FPS" or "Durum: setfpscap desteği bulunamadı; bu executor FPS kilidini kaldıramıyor.", true)
+-- Özellik: arayüz kontrolü
 AddLabel(tabSettings, "Not: 400+ FPS garanti değildir; gerçek FPS cihaz, ekran ve oyun yüküne bağlıdır. Bu özellik script çalışırken otomatik uygulanır.", true)
+-- Özellik: PERFORMANS VE GEZİNME
 AddLabel(tabSettings, "PERFORMANS VE GEZİNME", false)
+-- Özellik: Optimize Modu
 AddToggle(tabSettings, "Optimize Modu", _G.ACC_OptimizeMode == true, function(state)
     _G.ACC_SetOptimizeMode(state)
     if type(_G.ananistancommandcenterReload) == "function" and type(_G.ananistancommandcenterReloadSource) == "string" then
@@ -6901,34 +7224,43 @@ AddToggle(tabSettings, "Optimize Modu", _G.ACC_OptimizeMode == true, function(st
         notify("Optimize Modu", state and "Açıldı. Görsel yük azaltıldı." or "Kapatıldı. Normal görünüm geri geldi.")
     end
 end)
+-- Özellik: Birleşmiş Tablar
 AddToggle(tabSettings, "Birleşmiş Tablar", _G.ACC_MergedTabsEnabled == true, function(state)
     _G.ACC_SetMergedTabs(state)
     notify("Birleşmiş Tablar", state and "4 grup düğmesi açıldı." or "Normal sekme listesi geri geldi.")
 end)
 
+-- Özellik: KEYBIND MANAGER
 AddLabel(tabSettings, "KEYBIND MANAGER", false)
 paletteKeyLabel = AddLabel(tabSettings, "Komut paleti: LeftControl + " .. paletteKey.Name, false)
 _G.ACC_PaletteKeyLabel = paletteKeyLabel
+-- Özellik: Komut paleti tuşunu değiştir
 AddButton(tabSettings, "Komut paleti tuşunu değiştir", function()
     paletteCapture = true
     paletteKeyLabel.Text = "Komut paleti için bir tuşa bas..."
     accNotify("Keybind", "Şimdi yeni tuşa bas.", 3)
 end)
 _G.ACC_CursorKeyLabel = AddLabel(tabSettings, "İmleç serbest bırakma: " .. ACC_CursorUnlockKey.Name, false)
+-- Özellik: İmleç serbest bırakma tuşunu değiştir
 AddButton(tabSettings, "İmleç serbest bırakma tuşunu değiştir", function()
     ACC_CursorKeyCapture = true
     _G.ACC_CursorKeyLabel.Text = "İmleç tuşu için yeni bir tuşa bas..."
     accNotify("Keybind", "İmleç serbest bırakma için yeni tuşa bas.", 3)
 end)
+-- Özellik: arayüz kontrolü
 AddLabel(tabSettings, "Kullanım: UI açıkken atanmış tuşa basınca imleç serbest kalır; tekrar basınca önceki davranışına döner.", true)
+-- Özellik: DEVELOPER MODE
 AddLabel(tabSettings, "DEVELOPER MODE", false)
+-- Özellik: Açıkken her yazının yanında kalem çıkar. Tıklayıp metni değiştir; otomatik kaydolur.
 AddLabel(tabSettings, "Açıkken her yazının yanında kalem çıkar. Tıklayıp metni değiştir; otomatik kaydolur.", true)
+-- Özellik: Developer Mode (Yazı Düzenle)
 AddToggle(tabSettings, "Developer Mode (Yazı Düzenle)", _G.ACC_DevMode == true, function(state)
     if _G.ACC_SetDevMode then _G.ACC_SetDevMode(state) else _G.ACC_DevMode = state == true end
     pcall(function()
         if notify then notify("Developer Mode", state and "Kalemler açıldı" or "Kalemler kapandı", 2) end
     end)
 end)
+-- Özellik: Yazı Override Kaydet
 AddButton(tabSettings, "Yazı Override Kaydet", function()
     pcall(function()
         if type(writefile) == "function" then
@@ -6937,6 +7269,7 @@ AddButton(tabSettings, "Yazı Override Kaydet", function()
     end)
     pcall(function() if notify then notify("Developer Mode", "Override dosyaya yazıldı", 2) end end)
 end)
+-- Özellik: Yazı Override Sıfırla
 AddButton(tabSettings, "Yazı Override Sıfırla", function()
     _G.ACC_TextOverrides = {}
     pcall(function()
@@ -6951,16 +7284,21 @@ AddButton(tabSettings, "Yazı Override Sıfırla", function()
     end
     pcall(function() if notify then notify("Developer Mode", "Tüm yazılar orijinale döndü", 3) end end)
 end)
+-- Özellik: DEVELOPER CONSOLE
 AddLabel(tabSettings, "DEVELOPER CONSOLE", false)
 developerLogLabel = AddLabel(tabSettings, "Kayıt bekleniyor...", true)
+-- Özellik: Son sistem kayıtlarını göster
 AddButton(tabSettings, "Son sistem kayıtlarını göster", function()
     developerLogLabel.Text = #accDeveloperLog > 0 and table.concat(accDeveloperLog, "\n") or "Henüz kayıt yok."
 end)
+-- Özellik: Sistem kayıtlarını temizle
 AddButton(tabSettings, "Sistem kayıtlarını temizle", function()
     for i = #accDeveloperLog, 1, -1 do table.remove(accDeveloperLog, i) end
     developerLogLabel.Text = "Kayıtlar temizlendi."
 end)
+-- Özellik: PROFILE SYSTEM
 AddLabel(tabSettings, "PROFILE SYSTEM", false)
+-- Özellik: Mevcut ACC Config Manager; profil kaydetme, yükleme, silme ve liste yenileme işlemlerini yönetir.
 AddLabel(tabSettings, "Mevcut ACC Config Manager; profil kaydetme, yükleme, silme ve liste yenileme işlemlerini yönetir.", true)
 
 dashboardRunning = true
@@ -7506,9 +7844,11 @@ if _G.ananistancommandcenterOrbitConnection then
 end
 
 _G.ananistancommandcenterTabPlayersTitle =
+    -- Özellik: Oyuncular
     AddLabel(_G.ananistancommandcenterTabPlayers, "Oyuncular")
 
 _G.ananistancommandcenterTabPlayersHint =
+    -- Özellik: arayüz kontrolü
     AddLabel(
         _G.ananistancommandcenterTabPlayers,
         "Oyuncuları görüntüle ve karakter kontrollerini yönet",
@@ -7524,7 +7864,7 @@ local ACC_PresenceOptIn = (_G.ACC_PresenceConsentAccepted == true)
 local ACC_PrivacyShareUsername = true
 local ACC_PrivacyShareGame = true
 local ACC_PrivacyShareServer = true
-local ACC_PrivacyAllowCommands = false
+local ACC_PrivacyAllowCommands = true
 local ACC_PresenceHeartbeatRunning = false
 local ACC_PresenceQuotaBackoffUntil = 0
 local ACC_UserDirectoryCards = {}
@@ -9361,8 +9701,11 @@ local function ACC_StartPrivacyHeartbeat()
     end)
 end
 
+-- Özellik: VERİ PAYLAŞIM KONTROLÜ
 AddLabel(tabPrivacy, "VERİ PAYLAŞIM KONTROLÜ")
+-- Özellik: arayüz kontrolü
 AddLabel(tabPrivacy, "Aşağıdaki anahtarlar dizine gönderilen bilgileri kontrol eder. Değişiklikler bir sonraki gönderimde uygulanır.", true)
+-- Özellik: Kullanıcı dizini paylaşımını etkinleştir
 AddToggle(tabPrivacy, "Kullanıcı dizini paylaşımını etkinleştir", ACC_PresenceOptIn, function(enabled)
     if enabled then
         ACC_PresenceOptIn = true
@@ -9374,14 +9717,22 @@ AddToggle(tabPrivacy, "Kullanıcı dizini paylaşımını etkinleştir", ACC_Pre
         notify("Gizlilik", "Kullanıcı dizini paylaşımı kapatıldı.")
     end
 end)
+-- Özellik: Roblox kullanıcı adımı paylaş
 AddToggle(tabPrivacy, "Roblox kullanıcı adımı paylaş", ACC_PrivacyShareUsername, function(v) ACC_PrivacyShareUsername=v end)
+-- Özellik: Oynadığım oyunu ve PlaceId bilgisini paylaş
 AddToggle(tabPrivacy, "Oynadığım oyunu ve PlaceId bilgisini paylaş", ACC_PrivacyShareGame, function(v) ACC_PrivacyShareGame=v end)
+-- Özellik: Sunucu JobId bilgisini paylaş (katılma özelliği)
 AddToggle(tabPrivacy, "Sunucu JobId bilgisini paylaş (katılma özelliği)", ACC_PrivacyShareServer, function(v) ACC_PrivacyShareServer=v end)
-AddToggle(tabPrivacy, "Gelen kullanıcı komutlarına izin ver", ACC_PrivacyAllowCommands, function(v) ACC_PrivacyAllowCommands=v end)
+-- Özellik: Gelen kullanıcı komutlarına izin ver: DAİMA AÇIK
+AddLabel(tabPrivacy, "Gelen kullanıcı komutlarına izin ver: DAİMA AÇIK")
+-- Özellik: GİZLİLİK NOTU
 AddLabel(tabPrivacy, "GİZLİLİK NOTU")
+-- Özellik: arayüz kontrolü
 AddLabel(tabPrivacy, "UserId dizin kaydını ilişkilendirmek için zorunludur. Paylaşımı kapatmak mevcut oturum kaydını /leave isteğiyle kaldırır.", true)
 
+-- Özellik: Admin Parolası Gir
 AddButton(tabUsers, "Admin Parolası Gir", ACC_ShowBalikPassword)
+-- Özellik: Listeyi Yenile
 AddButton(tabUsers, "Listeyi Yenile", function()
     ACC_UserDirectoryStatus.Text = "Kullanıcı dizini yenileniyor..."
     
@@ -9390,7 +9741,9 @@ _G.ACC_RefreshUserDirectory()
 end)
 
 do
+    -- Özellik: ANANCA / CANLI ÇEVİRİ
     AddLabel(tabAnanistanBasics, "ANANCA / CANLI ÇEVİRİ")
+    -- Özellik: arayüz kontrolü
     AddLabel(tabAnanistanBasics,
         "Ananca rastgele heceler üretmez. Sabit kelime hazinesi ve basit cümle kuralları kullanır. Bilinmeyen kelimeler anlam uydurulmadan işaretlenir.", true)
 
@@ -20688,7 +21041,9 @@ kar genişliği	cibset
         ACC_UpdateAnancaTranslation()
     end)
 
+    -- Özellik: ANANISTAN BASICS / KATEGORİLER
     AddLabel(tabAnanistanBasics, "ANANISTAN BASICS / KATEGORİLER")
+    -- Özellik: Bir kategori seç. Sözlükte Ananca veya Türkçe kelimeyle ara; içerik kaydırılabilir alanda açılır.
     AddLabel(tabAnanistanBasics, "Bir kategori seç. Sözlükte Ananca veya Türkçe kelimeyle ara; içerik kaydırılabilir alanda açılır.", true)
 
     local function ACC_BuildAnanistanArchive(ACC_ExpandedDictionaryData)
@@ -20809,6 +21164,7 @@ Kaynak sözlük örnekleri: kuvuk rarak = yemek yemek | kapay rarak = gitmek | g
     coroutine.wrap(function()
         for _, categoryName in ipairs(ACC_BasicsOrder) do
             local capturedName = categoryName
+            -- Özellik: AÇ: 
             AddButton(tabAnanistanBasics, "AÇ: " .. categoryName, function()
                 ACC_ShowBasicsCategory(capturedName)
             end)
@@ -20888,6 +21244,7 @@ Kaynak sözlük örnekleri: kuvuk rarak = yemek yemek | kapay rarak = gitmek | g
     ACC_BuildAnanistanArchive(ACC_ExpandedDictionaryData)
 end
 
+-- Özellik: Temizleme
 AddButton(tabUsers, "Temizleme", function()
     ACC_OnlineOnlyFilter = true
     if _G.ACC_RefreshUserDirectory then
@@ -20895,6 +21252,7 @@ AddButton(tabUsers, "Temizleme", function()
     end
     notify("Kullanıcılar", "Çevrimdışı kullanıcılar listeden gizlendi. Aktif kullanıcılar korundu.")
 end)
+-- Özellik: Tüm Kullanıcıları Göster
 AddButton(tabUsers, "Tüm Kullanıcıları Göster", function()
     ACC_OnlineOnlyFilter = false
     ACC_RenderUserDirectory(ACC_LastDirectoryUsers)
@@ -21315,21 +21673,26 @@ if false then
 _G.ananistancommandcenterTabBodycamsTitle = AddLabel(_G.ananistancommandcenterTabBodycams, "ANANISTAN Bodycam")
 _G.ananistancommandcenterBodycamState.selectedPlayerLabel = AddLabel(_G.ananistancommandcenterTabBodycams, "Seçili Bodycam: " .. player.DisplayName)
 _G.ananistancommandcenterBodycamState.statusLabel = AddLabel(_G.ananistancommandcenterTabBodycams, "Hazır | Maksimum 25 kayıt | " .. tostring(_G.ananistancommandcenterBodycamState.fileStatus or "Dosya belleği hazır"))
+-- Özellik: ● Kayda Başla
 AddButton(_G.ananistancommandcenterTabBodycams, "● Kayda Başla", function()
     _G.ananistancommandcenterBodycamStart()
 end)
+-- Özellik: ■ Kaydı Durdur & Kaydet
 AddButton(_G.ananistancommandcenterTabBodycams, "■ Kaydı Durdur & Kaydet", function()
     _G.ananistancommandcenterBodycamStop()
 end)
+-- Özellik: Tüm Kayıtları Sil
 AddButton(_G.ananistancommandcenterTabBodycams, "Tüm Kayıtları Sil", function()
     _G.ananistancommandcenterBodycamClearAll()
 end)
+-- Özellik: Kayıtları Dosyaya Kaydet
 AddButton(_G.ananistancommandcenterTabBodycams, "Kayıtları Dosyaya Kaydet", function()
     local ok = _G.ananistancommandcenterBodycamSaveToFile()
     if _G.ananistancommandcenterBodycamState.statusLabel then
         _G.ananistancommandcenterBodycamState.statusLabel.Text = ok and "Bodycam kayıtları dosyaya kaydedildi" or ("Kaydetme başarısız: " .. tostring(_G.ananistancommandcenterBodycamState.fileStatus or "bilinmeyen hata"))
     end
 end)
+-- Özellik: Dosyadan Kayıtları Yenile
 AddButton(_G.ananistancommandcenterTabBodycams, "Dosyadan Kayıtları Yenile", function()
     local ok = _G.ananistancommandcenterBodycamLoadFromFile()
     if _G.ananistancommandcenterBodycamState.statusLabel then
@@ -21356,7 +21719,9 @@ _G.ananistancommandcenterBodycamRefreshList()
 end
 _G.ananistancommandcenterRefreshPlayersTab()
 
+-- Özellik: arayüz kontrolü
 AddLabel(tabMain, "ACC // Banlanırsanız hiç bir sorumluluk bize ait değildir // Eğer alttaki kişilerden biri değilseniz kim olduğunuzu biliyoruz", true)
+-- Özellik: Yapımcılar
 AddLabel(tabMain, "Yapımcılar")
 
 function AddCreatorCard(parent, displayName, profileUsername)
@@ -21434,19 +21799,29 @@ end
 AddCreatorCard(tabMain, "dutchvander4000 (Owner, Idea, Scripting)", "35YARGIC")
 AddCreatorCard(tabMain, "arthurmorgan4000M (Founder, Owner, Idea, Scripting)", "Ananistan_Doom")
 AddCreatorCard(tabMain, "imstillstand (Idea)", "UTKUATA35609")
+-- Özellik: arayüz kontrolü
 AddLabel(tabMain, "Bu script dutchvander4000 ve arthurmorgan4000 tarafından yapılmıştır tekrardan düzenlenemez ve dağıtılamaz.", true)
 
+-- Özellik: Whitelist
 AddLabel(tabMain, "Whitelist")
 AddCreatorCard(tabMain, "MERRYWEATHER_pipili (Yan Hesap)", "ananistan_military")
 AddCreatorCard(tabMain, "Narvallar (Yan Hesap)", "Narvallar")
 
+-- Özellik: Ana Scriptler
 AddLabel(tabMain, "Ana Scriptler")
+-- Özellik: ACC AI
 AddButton(tabMain, "ACC AI", runananistancommandcenterAI)
+-- Özellik: ACC Fling
 AddButton(tabMain, "ACC Fling", runananistancommandcenterPew)
+-- Özellik: Infinite Yield
 AddButton(tabMain, "Infinite Yield", runInfiniteYield)
+-- Özellik: Aimbot
 AddButton(tabMain, "Aimbot", function() pcall(function() loadstring(game:HttpGet("https://pastebin.com/raw/WhJDjCag"))() end) end)
+-- Özellik: Remote spy
 AddButton(tabMain, "Remote spy", function() pcall(function() loadstring(game:HttpGet("https://raw.githubusercontent.com/InfernusScripts/Ketamine/refs/heads/main/Ketamine.lua"))() end) end)
+-- Özellik: Serverhop
 AddButton(tabMain, "Serverhop", function() serverHop(nil) end)
+-- Özellik: PlaceId kopyala
 AddButton(tabMain, "PlaceId kopyala", function()
     local placeIdText = tostring(game.PlaceId)
     local copied = false
@@ -21467,19 +21842,24 @@ AddButton(tabMain, "PlaceId kopyala", function()
     notify("ACC Hub", copied and "PlaceId kopyalandı: " .. placeIdText or "Clipboard desteklenmiyor: " .. placeIdText)
 end)
 
+-- Özellik: Server Bulucu
 AddLabel(tabMain, "Server Bulucu")
 serverPlayerCountBox = AddTextBox(tabMain, "İstenilen server popülasyonu sayısını gir", function() end)
+-- Özellik: Server Bul
 AddButton(tabMain, "Server Bul", function()
     findServerByPlayerCount(serverPlayerCountBox.Text)
 end)
 
+-- Özellik: Kullanıcı Sniper
 AddLabel(tabMain, "Kullanıcı Sniper")
 snipePlaceIdBox = AddTextBox(tabMain, "Oyun ve PlaceId", function() end)
 snipePlaceIdBox.Text = tostring(game.PlaceId)
 snipeUsernameBox = AddTextBox(tabMain, "Kullanıcı adı", function() end)
+-- Özellik: Join
 AddButton(tabMain, "Join", function()
     userSnipe(snipePlaceIdBox.Text, snipeUsernameBox.Text)
 end)
+-- Özellik: BlackList
 AddLabel(tabMain, "BlackList")
 AddCreatorCard(tabMain, "wh*t", "turkyoutube1")
 AddCreatorCard(tabMain, "l*ccey", "babaanne_para198")
@@ -21512,6 +21892,7 @@ function AddCreatorCard(parent, imageId, textContent)
     txt.Parent = card
 end
 
+-- Özellik: Server infosu
 AddLabel(tabMain, "Server infosu")
 serverInfoLabel = AddLabel(tabMain, getServerInfoText(), true)
 task.spawn(function()
@@ -21520,7 +21901,9 @@ task.spawn(function()
         task.wait(1)
     end
 end)
+-- Özellik: Rejoin
 AddButton(tabMain, "Rejoin", rejoinServer)
+-- Özellik: Rıza Formu
 AddButton(tabMain, "Rıza Formu", function()
     task.spawn(function()
         local accepted = ACC_ShowPresenceConsent()
@@ -21531,6 +21914,7 @@ AddButton(tabMain, "Rıza Formu", function()
         end
     end)
 end)
+-- Özellik: Hub Öldür
 AddButton(tabMain, "Hub Öldür", function() 
     pcall(function()
         if type(_G.ACC_LeavePresence) == "function" then _G.ACC_LeavePresence() end
@@ -21564,6 +21948,7 @@ AddButton(tabMain, "Hub Öldür", function()
     if _G.ananistancommandcenterCleanup then _G.ananistancommandcenterCleanup = nil end
 end)
 
+-- Özellik: KARAKTERİNE BASAN MODLAR (yimmenü)
 AddLabel(tabPlayer, "KARAKTERİNE BASAN MODLAR (yimmenü)")
 kosatkaToggleFrame = AddToggle(tabPlayer, "Kosatka", kosatkaEnabled, function(state)
     toggleKosatka(state)
@@ -21575,20 +21960,25 @@ setKosatkaHeightSlider, kosatkaHeightFrame = AddSlider(tabPlayer, "Kosatka Yüks
     setKosatkaHeight(val)
 end)
 kosatkaHeightFrame.Visible = kosatkaEnabled
+-- Özellik: Paraşüt
 AddToggle(tabPlayer, "Paraşüt", parachuteEnabled, function(state)
     local fakeBtn = {Text = ""}
     parachuteEnabled = not state
     runParachute(fakeBtn) 
 end)
+-- Özellik: Zarnovun scripti
 AddButton(tabPlayer, "Zarnovun scripti", function()
     loadstring(game:HttpGet('https://pastebin.com/raw/3Rnd9rHf'))()
 end)
+-- Özellik: Yaw Fly
 AddButton(tabPlayer, "Yaw Fly", runFly)
+-- Özellik: Antigravity
 AddButton(tabPlayer, "Antigravity", function()
     pcall(function()
         loadstring(game:HttpGet("https://pastebin.com/raw/TPQRxApG"))()
     end)
 end)
+-- Özellik: Hareket ayartaşağı
 AddLabel(tabPlayer, "Hareket ayartaşağı")
 setWalkUI = AddSlider(tabPlayer, "WalkSpeed", 0, 200, movementWalkSpeed, function(val)
     setWalkSpeed(val)
@@ -21599,6 +21989,7 @@ end)
 setGravUI = AddSlider(tabPlayer, "Gravity", 0, 500, movementGravity, function(val)
     setGravity(val)
 end)
+-- Özellik: Hareket Ayarlarını Normale Çevir
 AddButton(tabPlayer, "Hareket Ayarlarını Normale Çevir", function()
     if kosatkaEnabled then stopKosatka() end
     movementWalkSpeed = 16
@@ -21647,26 +22038,37 @@ AddButton(tabPlayer, "Hareket Ayarlarını Normale Çevir", function()
         end
     end
 end)
+-- Özellik: Infinite Jump
 AddToggle(tabPlayer, "Infinite Jump", infiniteJumpEnabled, function(state)
     toggleInfiniteJump(state)
 end)
+-- Özellik: Noclip
 AddToggle(tabPlayer, "Noclip", noclipEnabled, function(state)
     toggleNoclip(state)
 end)
+-- Özellik: Freeze Character
 AddToggle(tabPlayer, "Freeze Character", freezeCharacterEnabled, function(state)
     toggleFreezeCharacter(state)
 end)
+-- Özellik: Reset Character
 AddButton(tabPlayer, "Reset Character", resetCharacter)
+-- Özellik: Kısayollar
 AddLabel(tabPlayer, "Kısayollar")
+-- Özellik: Click-Teleport (Ctrl+Tık)
 AddToggle(tabPlayer, "Click-Teleport (Ctrl+Tık)", clickTPEnabled, function(s) clickTPEnabled = s end)
+-- Özellik: Güvenlik
 AddLabel(tabPlayer, "Güvenlik")
+-- Özellik: Anti-AFK (IDLE Engelleme)
 AddToggle(tabPlayer, "Anti-AFK (IDLE Engelleme)", antiAFKEnabled, function(s) toggleAntiAFK(s) end)
+-- Özellik: Anti-Void
 AddToggle(tabPlayer, "Anti-Void", false, function(s)
     antiVoidEnabled = s
     if s then startAntiVoid() else stopAntiVoid() end
 end)
 
+-- Özellik: ANANISTAN Aimbot — Aktif (Mouse)
 AddLabel(tabAimbot, "ANANISTAN Aimbot — Aktif (Mouse)")
+-- Özellik: Aim Lock
 AddToggle(tabAimbot, "Aim Lock", AA.aimLock, function(s)
     AA.aimLock = s
     if not s then
@@ -21706,6 +22108,7 @@ do
         if modeLbl then modeLbl.Text = " Aim Lock Modu: " .. AA.aimLockMode end
     end)
 end
+-- Özellik: Trigger Bot
 AddToggle(tabAimbot, "Trigger Bot", AA.triggerBot, function(s)
     AA.triggerBot = s
     if not s then
@@ -21745,36 +22148,52 @@ do
         if modeLbl then modeLbl.Text = " Trigger Bot Modu: " .. AA.triggerMode end
     end)
 end
+-- [[ Aimbot filtreleri: ölü, arkadaş, takım ve isim filtreleri ]]
 AddLabel(tabAimbot, "ANANISTAN Filtreler")
+-- Özellik: Ölüleri Filtrele
 AddToggle(tabAimbot, "Ölüleri Filtrele", AA.ignoreDead, function(s) AA.ignoreDead = s end)
+-- Özellik: Arkadaşları Filtrele
 AddToggle(tabAimbot, "Arkadaşları Filtrele", AA.ignoreFriends, function(s) AA.ignoreFriends = s end)
+-- Özellik: Takım Filtresi (aynı takımı yoksay)
 AddToggle(tabAimbot, "Takım Filtresi (aynı takımı yoksay)", AA.ignoreTeam, function(s) AA.ignoreTeam = s end)
+-- Özellik: Filtrele (isimler, virgülle)
 AddTextBox(tabAimbot, "Filtrele (isimler, virgülle)", function(txt) AA.ignoreNames = txt end)
+-- [[ Aimbot FOV ve ekran çemberi ayarları ]]
 AddLabel(tabAimbot, "ANANISTAN FOV (Mouse/Camera merkezi, px)")
+-- Özellik: Aim FOV
 AddSlider(tabAimbot, "Aim FOV", 20, 500, AA.fov, function(val) AA.fov = val end)
+-- Özellik: FOV sayı gir
 AddTextBox(tabAimbot, "FOV sayı gir", function(txt)
     local n = tonumber(txt)
     if n then AA.fov = math.clamp(n, 1, 2000) end
 end)
+-- Özellik: FOV HUD
 AddLabel(tabAimbot, "FOV HUD")
+-- Özellik: FOV Çemberini Göster
 AddToggle(tabAimbot, "FOV Çemberini Göster", AA.fovVisible, function(state)
     AA.fovVisible = state and true or false
     AA.updateFovCircle()
 end)
+-- Özellik: FOV Çember Rengi
 AddColorPicker(tabAimbot, "FOV Çember Rengi", AA.fovColor, function(color)
     AA.fovColor = color
     AA.updateFovCircle()
 end)
+-- Özellik: FOV Çember Kalınlığı
 AddSlider(tabAimbot, "FOV Çember Kalınlığı", 1, 4, AA.fovThickness, function(value)
     AA.fovThickness = value
     AA.updateFovCircle()
 end)
+-- Özellik: FOV Çember Saydamlığı
 AddSlider(tabAimbot, "FOV Çember Saydamlığı", 0, 90, math.floor((AA.fovTransparency or 0.18) * 100), function(value)
     AA.fovTransparency = value / 100
     AA.updateFovCircle()
 end)
+-- [[ ANANISTAN HEDEF: Hedef parçası ve Aim Part seçenekleri ]]
+-- Özellik: ANANISTAN Hedef
 AddLabel(tabAimbot, "ANANISTAN Hedef")
 do
+    -- Hedef parçası: Head / HumanoidRootPart arasında geçiş.
     local targetBtn = AddButton(tabAimbot, "Hedef: " .. AA.targetPart, function() end)
     targetBtn.MouseButton1Click:Connect(function()
         AA.targetPart = (AA.targetPart == "Head") and "HumanoidRootPart" or "Head"
@@ -21782,6 +22201,20 @@ do
         if lbl then lbl.Text = " Hedef: " .. AA.targetPart end
     end)
 end
+-- Aim Part seçimi, randomizer ve otomatik seçim aynı kategoridedir.
+-- Özellik: Aim Part Seçenekleri
+AddLabel(tabAimbot, "Aim Part Seçenekleri")
+-- Özellik: Aim Part Randomizer
+AddToggle(tabAimbot, "Aim Part Randomizer", AA.aimPartRandomizer, function(s)
+    AA.aimPartRandomizer = s and true or false
+    if AA.aimPartRandomizer then AA.autoAimPart = false end
+end)
+-- Özellik: Oto Aim Part Seçici
+AddToggle(tabAimbot, "Oto Aim Part Seçici", AA.autoAimPart, function(s)
+    AA.autoAimPart = s and true or false
+    if AA.autoAimPart then AA.aimPartRandomizer = false end
+end)
+-- Kilitleme yöntemi: Mouse / Camera.
 do
     local lockMethodBtn = AddButton(tabAimbot, "Kilitleme: " .. (AA.lockMethod or "Mouse"), function() end)
     local lockMethodLbl = lockMethodBtn:FindFirstChildOfClass("TextLabel")
@@ -21791,6 +22224,16 @@ do
     end)
 end
 
+-- [[ Aimbot ve ESP duvar kontrolü ]]
+-- Özellik: Duvar Kontrolü
+AddLabel(tabAimbot, "Duvar Kontrolü")
+-- Özellik: Duvar Kontrolü (Aimbot)
+AddToggle(tabAimbot, "Duvar Kontrolü (Aimbot)", AA.wallCheck, function(s)
+    AA.wallCheck = s and true or false
+end)
+
+-- [[ Akıllı hedef hesaplama ]]
+-- Özellik: Akıllı Hesaplama
 AddLabel(tabAimbot, "Akıllı Hesaplama")
 local smartToggleUpdater
 local predToggleUpdater
@@ -21801,6 +22244,7 @@ smartToggleUpdater = AddToggle(tabAimbot, "Akıllı Hesaplama", AA.smartCalc, fu
         if predToggleUpdater then pcall(predToggleUpdater, false) end
     end
 end)
+-- Özellik: AI Prediction
 AddLabel(tabAimbot, "AI Prediction")
 predToggleUpdater = AddToggle(tabAimbot, "AI Prediction", AA.prediction, function(s)
     AA.prediction = s and true or false
@@ -21809,53 +22253,55 @@ predToggleUpdater = AddToggle(tabAimbot, "AI Prediction", AA.prediction, functio
         if smartToggleUpdater then pcall(smartToggleUpdater, false) end
     end
 end)
+-- Özellik: Prediction Miktarı
 AddSlider(tabAimbot, "Prediction Miktarı", 0, 50, math.floor((AA.predictionAmount or 0.12) * 100), function(val)
     AA.predictionAmount = (tonumber(val) or 12) / 100
 end)
-AddLabel(tabAimbot, "Aim Part Seçme")
-AddToggle(tabAimbot, "Aim Part Randomizer", AA.aimPartRandomizer, function(s)
-    AA.aimPartRandomizer = s and true or false
-    if AA.aimPartRandomizer then AA.autoAimPart = false end
-end)
-AddToggle(tabAimbot, "Oto Aim Part Seçici", AA.autoAimPart, function(s)
-    AA.autoAimPart = s and true or false
-    if AA.autoAimPart then AA.aimPartRandomizer = false end
-end)
-AddToggle(tabAimbot, "Duvar Kontrolü (Aimbot)", AA.wallCheck, function(s)
-    AA.wallCheck = s and true or false
-end)
-
+-- [[ Ulaşım araçları: Grapple ]]
 AddLabel(tabUlasim, "Grapple")
+-- Özellik: Grapple 1 (Çekme)
 AddButton(tabUlasim, "Grapple 1 (Çekme)", runSpiderWeb1)
+-- Özellik: Grapple 2 (Tutunma)
 AddButton(tabUlasim, "Grapple 2 (Tutunma)", runSpiderWeb2)
 
+-- [[ Studio araçları ve geliştirici yardımcıları ]]
 AddLabel(tabStudio, "Studio Araçları")
+-- Özellik: Dex, Scene Creator ve Workspace Explorer bu bölümde toplanır.
 AddLabel(tabStudio, "Dex, Scene Creator ve Workspace Explorer bu bölümde toplanır.", true)
+-- Özellik: Dex Explorer
 AddButton(tabStudio, "Dex Explorer", function()
     pcall(function()
         loadstring(game:HttpGet("https://raw.githubusercontent.com/infyiff/backup/main/dex.lua"))()
     end)
 end)
+-- Özellik: Scene Creator
 AddButton(tabStudio, "Scene Creator", function()
     pcall(function()
         loadstring(game:HttpGet("https://pastebin.com/raw/5JQcNHYZ"))()
     end)
 end)
 
+-- [[ Oyun kütüphanesi ve oyun bazlı araçlar ]]
 AddLabel(tabGames, "Oyunlar")
+-- Özellik: Bir oyun seç; her satır kendi oyun scriptlerini açar.
 AddLabel(tabGames, "Bir oyun seç; her satır kendi oyun scriptlerini açar.", true)
+-- Özellik: BRM5
 AddButton(tabGames, "BRM5", function()
     pcall(function() loadstring(game:HttpGet("https://pastebin.com/raw/zfgWDHXC"))() end)
 end)
+-- Özellik: Evade
 AddButton(tabGames, "Evade", function()
     pcall(function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Emerson2-creator/Scripts-Roblox/refs/heads/main/EvadeScript.lua"))() end)
 end)
+-- Özellik: Katil Porbo
 AddButton(tabGames, "Katil Porbo", function()
     pcall(function() loadstring(game:HttpGet("https://pastebin.com/raw/vS3pSfXF", true))() end)
 end)
+-- Özellik: Animal Hospital
 AddButton(tabGames, "Animal Hospital", function()
     pcall(function() loadstring(game:HttpGet("https://gist.githubusercontent.com/NoxScriptsZeN/92555dca436989a077ed25b172d4bc78/raw"))() end)
 end)
+-- Özellik: Evil Morty Sex
 AddButton(tabGames, "Evil Morty Sex", function()
     pcall(function() loadstring(game:HttpGet("https://pastebin.com/raw/6GH3j1Vj"))() end)
 end)
@@ -21980,27 +22426,33 @@ buildGameCards(selectedGame)
 end
 
 do
+    -- Özellik: Hazır Scriptler
     AddLabel(tabScripts, "Hazır Scriptler")
+    -- Özellik: FTAP
     AddButton(tabScripts, "FTAP", function()
         pcall(function()
             loadstring(game:HttpGet("https://pastebin.com/raw/JBT1fMAu"))()
         end)
     end)
+    -- Özellik: Bodycam
     AddButton(tabScripts, "Bodycam", function()
         pcall(function()
             loadstring(game:HttpGet("https://pastebin.com/raw/HSQ9dyXt"))()
         end)
     end)
+    -- Özellik: Telekinesis
     AddButton(tabScripts, "Telekinesis", function()
         pcall(function()
             loadstring(game:HttpGet("https://pastebin.com/raw/QAsFzqSh"))()
         end)
     end)
+        -- Özellik: Emote
         AddButton(tabScripts, "Emote", function()
         pcall(function()
             loadstring(game:HttpGet("https://scriptblox.com/raw/Universal-Script-7yd7-I-Emote-Script-48024"))()
         end)
     end)
+    -- Özellik: Kendi Scriptini Kaydet / Çalıştır
     AddLabel(tabScripts, "Kendi Scriptini Kaydet / Çalıştır")
     local customScriptNameBox = AddTextBox(tabScripts, "Script adı...", function() end)
     local customScriptCodeBox = AddTextBox(tabScripts, "Script kodunu yapıştır (loadstring içeriği)...", function() end)
@@ -22137,6 +22589,7 @@ do
         end
     end
 
+    -- Özellik: Kodu Kaydet
     AddButton(tabScripts, "Kodu Kaydet", function()
         local name = customScriptNameBox.Text
         local code = customScriptCodeBox.Text
@@ -22151,6 +22604,7 @@ do
         customScriptNameBox.Text = ""
         customScriptCodeBox.Text = ""
     end)
+    -- Özellik: Kodu Direkt Çalıştır
     AddButton(tabScripts, "Kodu Direkt Çalıştır", function()
         local code = customScriptCodeBox.Text
         if code == "" then return end
@@ -22158,6 +22612,7 @@ do
             loadstring(code)()
         end)
     end)
+    -- Özellik: Kayıtlı Script Slotları
     AddLabel(tabScripts, "Kayıtlı Script Slotları")
     rebuildScriptsSlotsUI()
 end
@@ -22314,6 +22769,7 @@ player.CharacterAdded:Connect(function()
     end
 end)
 
+-- Özellik: Kamera
 AddLabel(tabVisuals, "Kamera")
 
 thirdPersonToggle = AddToggle(
@@ -22325,6 +22781,7 @@ thirdPersonToggle = AddToggle(
     end
 )
 
+-- Özellik: ESP
 AddLabel(tabVisuals, "ESP")
 
 espKeyBtn = AddButton(tabVisuals, "ESP Aç/Kapat: [T]", function() end)
@@ -22332,6 +22789,7 @@ espKeyLabel = espKeyBtn:FindFirstChildOfClass("TextLabel")
 
 updateESPUIs = {}
 
+-- Özellik: ESP Aktif
 updateESPUIs.master = AddToggle(tabVisuals, "ESP Aktif", espEnabled, function(state)
     espEnabled = state
 
@@ -22404,13 +22862,17 @@ updateESPUIs.master = AddToggle(tabVisuals, "ESP Aktif", espEnabled, function(st
     end
 end)
 
+-- [[ ESP görünüm seçenekleri ]]
 updateESPUIs.isim = AddToggle(tabVisuals, "İsim Çiz", espShowNames, function(s)
     espShowNames = s
 end)
 
+-- Özellik: Ölüleri Filtrele
 updateESPUIs.filterDead = AddToggle(tabVisuals, "Ölüleri Filtrele", espFilterDead, function(s)
     espFilterDead = s and true or false
 end)
+
+-- ESP duvar kontrolü artık Görseller sekmesinde.
 updateESPUIs.wallCheck = AddToggle(tabVisuals, "Duvar Kontrolü (ESP)", espWallCheck, function(s)
     espWallCheck = s and true or false
 end)
@@ -22418,18 +22880,22 @@ updateESPUIs.health = AddToggle(tabVisuals, "Sağlık Çubuğu", espShowHealth, 
     espShowHealth = s
 end)
 
+-- Özellik: Chams
 updateESPUIs.chams = AddToggle(tabVisuals, "Chams", espShowChams, function(s)
     espShowChams = s
 end)
 
+-- Özellik: Kutu (Box)
 updateESPUIs.kutu = AddToggle(tabVisuals, "Kutu (Box)", espShowBoxes, function(s)
     espShowBoxes = s
 end)
 
+-- Özellik: Envanter Gör
 updateESPUIs.env = AddToggle(tabVisuals, "Envanter Gör", espShowInventory, function(s)
     espShowInventory = s
 end)
 
+-- Özellik: ESP Mesafe Ayarı
 AddLabel(tabVisuals, "ESP Mesafe Ayarı")
 
 setDistSlider = AddSlider(tabVisuals, "Mesafe (Slider)", 0, 25000, espMaxDistance, function(val)
@@ -22450,6 +22916,7 @@ end)
 
 distBox.Text = tostring(espMaxDistance)
 
+-- Özellik: Workspace İsim ESP
 AddLabel(tabVisuals, "Workspace İsim ESP")
 
 _G.ananistancommandcenterWorkspaceNameESPBoxVisuals = AddTextBox(
@@ -22462,6 +22929,7 @@ _G.ananistancommandcenterWorkspaceNameESPBoxVisuals = AddTextBox(
     end
 )
 
+-- Özellik: İsim ESP Temizle
 AddButton(tabVisuals, "İsim ESP Temizle", function()
     pcall(function()
         _G.ananistancommandcenterClearWorkspaceESP()
@@ -22472,8 +22940,10 @@ AddButton(tabVisuals, "İsim ESP Temizle", function()
     end
 end)
 
+-- Özellik: ESP Renk Yönetimi
 AddLabel(tabVisuals, "ESP Renk Yönetimi")
 
+-- Özellik: Arkadaş Rengi Kullan
 updateESPUIs.friend = AddToggle(tabVisuals, "Arkadaş Rengi Kullan", espUseFriendColor, function(s)
     espUseFriendColor = s
 end)
@@ -22482,6 +22952,7 @@ setFriendColorUI = AddColorPicker(tabVisuals, "Arkadaş Rengi", espFriendColor, 
     espFriendColor = c
 end)
 
+-- Özellik: ESP Rengi Kullan
 updateESPUIs.customColor = AddToggle(tabVisuals, "ESP Rengi Kullan", espUseCustomColor, function(s)
     espUseCustomColor = s
 
@@ -22500,6 +22971,7 @@ setEspColorUI = AddColorPicker(tabVisuals, "ESP Rengi", espCustomColor, function
     updateESPUIs.teamColor(false)
 end)
 
+-- Özellik: Takım Rengi Kullan
 updateESPUIs.teamColor = AddToggle(tabVisuals, "Takım Rengi Kullan", espUseTeamColor, function(s)
     espUseTeamColor = s
 
@@ -22509,8 +22981,10 @@ updateESPUIs.teamColor = AddToggle(tabVisuals, "Takım Rengi Kullan", espUseTeam
     end
 end)
 
+-- Özellik: Çevre
 AddLabel(tabVisuals, "Çevre")
 
+-- Özellik: FullBright
 updateESPUIs.bright = AddToggle(tabVisuals, "FullBright", false, function(state)
     local fakeBtn = {Text = ""}
     fullbrightEnabled = not state
@@ -22545,36 +23019,62 @@ espKeyBtn.MouseButton1Click:Connect(function()
     end)
 end)
 
+-- Özellik: Temalar
 AddLabel(tabDesigner, "Temalar")
+-- Özellik: Temalar — Strangers & Freaks
 AddLabel(tabDesigner, "Temalar — Strangers & Freaks")
+-- Özellik: ϟϟ Theme (Varsayılan)
 AddButton(tabDesigner, "ϟϟ Theme (Varsayılan)", function() applyTheme("ϟϟ Theme") end)
+-- Özellik: Kırmızı Theme
 AddButton(tabDesigner, "Kırmızı Theme", function() applyTheme("Kırmızı theme") end)
+-- Özellik: Yeşil Theme
 AddButton(tabDesigner, "Yeşil Theme", function() applyTheme("Yeşil theme") end)
 
+-- Özellik: Fobiler
 AddLabel(tabDesigner, "Fobiler")
+-- Özellik: Cyberpunk
 AddButton(tabDesigner, "Cyberpunk", function() applyTheme("Cyberpunk") end)
+-- Özellik: Matrix 
 AddButton(tabDesigner, "Matrix ", function() applyTheme("Matrix") end)
+-- Özellik: Toprak
 AddButton(tabDesigner, "Toprak", function() applyTheme("Minecraft") end)
+-- Özellik: Half-Life (Lambda)
 AddButton(tabDesigner, "Half-Life (Lambda)", function() applyTheme("Half-Life") end)
+-- Özellik: Aero Glass (Glassmorphism)
 AddButton(tabDesigner, "Aero Glass (Glassmorphism)", function() applyTheme("Aero Glass") end)
 
+-- Özellik: Doğa
 AddLabel(tabDesigner, "Doğa")
+-- Özellik: Space Void (Deep Purple)
 AddButton(tabDesigner, "Space Void (Deep Purple)", function() applyTheme("Space Void") end)
+-- Özellik: Sakura (Soft Pink)
 AddButton(tabDesigner, "Sakura (Soft Pink)", function() applyTheme("Sakura") end)
+-- Özellik: Desert Gold
 AddButton(tabDesigner, "Desert Gold", function() applyTheme("Desert Gold") end)
+-- Özellik: Ocean Deep (Turquoise)
 AddButton(tabDesigner, "Ocean Deep (Turquoise)", function() applyTheme("Ocean Deep") end)
+-- Özellik: Toxic Waste (Acid Green)
 AddButton(tabDesigner, "Toxic Waste (Acid Green)", function() applyTheme("Toxic Waste") end)
 
+-- Özellik: StreSS
 AddLabel(tabDesigner, "StreSS")
+-- Özellik: Bloodlust (True Black & Red)
 AddButton(tabDesigner, "Bloodlust (True Black & Red)", function() applyTheme("Bloodlust") end)
+-- Özellik: Midnight Gold (Premium Black)
 AddButton(tabDesigner, "Midnight Gold (Premium Black)", function() applyTheme("Midnight Gold") end)
+-- Özellik: Plague (Dark Mud)
 AddButton(tabDesigner, "Plague (Dark Mud)", function() applyTheme("Plague") end)
 
+-- Özellik: Retroslop
 AddLabel(tabDesigner, "Retroslop")
+-- Özellik: Dracula
 AddButton(tabDesigner, "Dracula", function() applyTheme("Dracula") end)
+-- Özellik: One Dark (Atom)
 AddButton(tabDesigner, "One Dark (Atom)", function() applyTheme("One Dark") end)
+-- Özellik: Synthwave (Outrun)
 AddButton(tabDesigner, "Synthwave (Outrun)", function() applyTheme("Synthwave") end)
 
+-- Özellik: Dil Ayarları
 AddLabel(tabSettings, "Dil Ayarları")
 local accLanguageStatus = AddLabel(tabSettings, ACC_Language == "English" and "Interface language: English" or "Arayüz dili: Türkçe", false)
 local accLanguageButton
@@ -22605,7 +23105,9 @@ end
 _G.ACC_ApplyTabLanguage = ACC_RefreshTabLanguage
 ACC_RefreshTabLanguage()
 
+-- Özellik: Menü Bilgileri
 AddLabel(tabSettings, "Menü Bilgileri")
+-- Özellik: arayüz kontrolü
 AddLabel(tabSettings, "Seçtiğin Tuşlar:\nMenü Gizle/Aç: Ayarlar / Dizayn\nESP Aktif Etme: Görseller sekmesine bak\nAimbot: Aimbot sekmesinden ayarlanır\nW/S: Duvara Tırman (Aktifken)\nGrapple 2: E (Çek) / Q (Sal)", true)
 
 
@@ -23038,6 +23540,7 @@ local function initSettingsExtras()
         end
     end)
 
+    -- Özellik: ACC Config Manager
     AddLabel(tabSettings, "ACC Config Manager")
     local statusLabel = AddLabel(tabSettings, "Durum: hazır | Aktif: " .. CFG.current, true)
     local nameBox = AddTextBox(tabSettings, "Config adı (default)", function() end)
@@ -23207,6 +23710,7 @@ local function initSettingsExtras()
         end
     end
 
+    -- Özellik: Kaydet
     AddButton(tabSettings, "Kaydet", function()
         local name = sanitizeName(nameBox.Text)
         nameBox.Text = name
@@ -23221,6 +23725,7 @@ local function initSettingsExtras()
         refreshListUI()
     end)
 
+    -- Özellik: Yükle
     AddButton(tabSettings, "Yükle", function()
         local name = sanitizeName(nameBox.Text)
         nameBox.Text = name
@@ -23235,6 +23740,7 @@ local function initSettingsExtras()
         refreshListUI()
     end)
 
+    -- Özellik: Sil
     AddButton(tabSettings, "Sil", function()
         local name = sanitizeName(nameBox.Text)
         if name == "" then return end
@@ -23250,16 +23756,21 @@ local function initSettingsExtras()
         refreshListUI()
     end)
 
+    -- Özellik: Listeyi Yenile
     AddButton(tabSettings, "Listeyi Yenile", function()
         refreshListUI()
         notify("ACC Config", "Liste yenilendi", 2)
     end)
 
+    -- Özellik: Kayıtlı Configler | Yükle / Sil / Auto Load
     AddLabel(tabSettings, "Kayıtlı Configler | Yükle / Sil / Auto Load")
     refreshListUI()
 
+    -- Özellik: Ekstra
     AddLabel(tabSettings, "Ekstra")
+    -- Özellik: Ayar Öner
     AddLabel(tabSettings, "Ayar Öner")
+-- Özellik: Ayar Öner (AI Analiz)
 AddButton(tabSettings, "Ayar Öner (AI Analiz)", function()
     local lines = {}
     table.insert(lines, "=== ACC AYAR ÖNERİ ===")
@@ -23290,6 +23801,7 @@ AddButton(tabSettings, "Ayar Öner (AI Analiz)", function()
     end)
 end)
 
+-- Özellik: Tüm Aimbot + ESP Kapat
 AddButton(tabSettings, "Tüm Aimbot + ESP Kapat", function()
         if AA then
             AA.silentAim = false
@@ -23308,6 +23820,7 @@ AddButton(tabSettings, "Tüm Aimbot + ESP Kapat", function()
         notify("ACC Menu", "Aimbot + ESP kapatıldı", 3)
     end)
 
+    -- Özellik: FPS Göster
     AddButton(tabSettings, "FPS Göster", function()
         if _G.AnanistanFPS then
             pcall(function() _G.AnanistanFPS:Destroy() end)
@@ -23347,6 +23860,7 @@ end
 initSettingsExtras()
 
 
+-- Özellik: Kendi Temanı Yarat (Real-Time)
 AddLabel(tabDesigner, "Kendi Temanı Yarat (Real-Time)")
 menuKeyBtn = AddButton(tabDesigner, "Menü Aç/Kapat: [Insert]", function() end)
 menuKeyLabel = menuKeyBtn:FindFirstChildOfClass("TextLabel")
@@ -23366,15 +23880,19 @@ menuKeyBtn.MouseButton1Click:Connect(function()
     end)
 end)
 
+-- Özellik: Script Başlığı Değiştir
 AddLabel(tabDesigner, "Script Başlığı Değiştir")
+-- Özellik: Örn: Ananistan Hub v3...
 AddTextBox(tabDesigner, "Örn: Ananistan Hub v3...", function(text)
     if text ~= "" then
         title.Text = text
     end
 end)
 
+-- Özellik: Menü Arkaplan Resmi
 AddLabel(tabDesigner, "Menü Arkaplan Resmi")
 
+-- Özellik: Görsel URL veya AssetID girin...
 AddTextBox(tabDesigner, "Görsel URL veya AssetID girin...", function(url)
     pcall(function()
         if url == "" then
@@ -23398,6 +23916,7 @@ AddTextBox(tabDesigner, "Görsel URL veya AssetID girin...", function(url)
     end)
 end)
 
+-- Özellik: Resim Belirginliği (Opaklık)
 AddSlider(tabDesigner, "Resim Belirginliği (Opaklık)", 0, 100, 30, function(val)
     pcall(function()
         local trans = (100 - val) / 100
@@ -23406,6 +23925,7 @@ AddSlider(tabDesigner, "Resim Belirginliği (Opaklık)", 0, 100, 30, function(va
     end)
 end)
 
+-- Özellik: Resim Bulanıklığı (Blur Maske)
 AddSlider(tabDesigner, "Resim Bulanıklığı (Blur Maske)", 0, 100, 0, function(val)
     pcall(function()
         local trans = (100 - val) / 100
@@ -23414,43 +23934,51 @@ AddSlider(tabDesigner, "Resim Bulanıklığı (Blur Maske)", 0, 100, 0, function
     end)
 end)
 
+-- Özellik: Ana Arkaplan Rengi
 AddColorPicker(tabDesigner, "Ana Arkaplan Rengi", themeData["Custom Designer"].MainBG, function(col)
     themeData["Custom Designer"].MainBG = col
     applyTheme("Custom Designer")
 end)
 
+-- Özellik: Üst Bar (Topbar) Rengi
 AddColorPicker(tabDesigner, "Üst Bar (Topbar) Rengi", themeData["Custom Designer"].TopbarBG, function(col)
     themeData["Custom Designer"].TopbarBG = col
     applyTheme("Custom Designer")
 end)
 
+-- Özellik: Buton ve Panel Rengi
 AddColorPicker(tabDesigner, "Buton ve Panel Rengi", themeData["Custom Designer"].ButtonBG, function(col)
     themeData["Custom Designer"].ButtonBG = col
     themeData["Custom Designer"].UnselectedTabBtn = Color3.fromRGB(math.clamp(col.R*255-15,0,255), math.clamp(col.G*255-15,0,255), math.clamp(col.B*255-15,0,255))
     applyTheme("Custom Designer")
 end)
 
+-- Özellik: Vurgu (Accent) Rengi
 AddColorPicker(tabDesigner, "Vurgu (Accent) Rengi", themeData["Custom Designer"].Accent, function(col)
     themeData["Custom Designer"].Accent = col
     applyTheme("Custom Designer")
 end)
 
+-- Özellik: Yazı (Text) Rengi
 AddColorPicker(tabDesigner, "Yazı (Text) Rengi", themeData["Custom Designer"].Text, function(col)
     themeData["Custom Designer"].Text = col
     applyTheme("Custom Designer")
 end)
 
+-- Özellik: Panel Saydamlığı (Opacity)
 AddSlider(tabDesigner, "Panel Saydamlığı (Opacity)", 0, 100, 10, function(val)
     themeData["Custom Designer"].MainTrans = val / 100
     themeData["Custom Designer"].TopbarTrans = math.clamp((val / 100) + 0.05, 0, 1)
     applyTheme("Custom Designer")
 end)
 
+-- Özellik: Buton Saydamlığı (Opacity)
 AddSlider(tabDesigner, "Buton Saydamlığı (Opacity)", 0, 100, 0, function(val)
     themeData["Custom Designer"].ButtonTrans = val / 100
     applyTheme("Custom Designer")
 end)
 
+-- Özellik: Köşe Yuvarlaklığı (Corner)
 AddSlider(tabDesigner, "Köşe Yuvarlaklığı (Corner)", 0, 50, 22, function(val)
     corner.CornerRadius = UDim.new(0, val)
     topCorner.CornerRadius = UDim.new(0, val)
@@ -23458,17 +23986,20 @@ AddSlider(tabDesigner, "Köşe Yuvarlaklığı (Corner)", 0, 50, 22, function(va
     overlayCorner.CornerRadius = UDim.new(0, val)
 end)
 
+-- Özellik: Menü Genişliği (Width)
 AddSlider(tabDesigner, "Menü Genişliği (Width)", 400, 1000, 800, function(val)
     mainFrame.Size = UDim2.new(0, val, 0, mainFrame.Size.Y.Offset)
     updateBlur()
 end)
 
+-- Özellik: Menü Yüksekliği (Height)
 AddSlider(tabDesigner, "Menü Yüksekliği (Height)", 350, 800, 480, function(val)
     mainFrame.Size = UDim2.new(0, mainFrame.Size.X.Offset, 0, val)
     contentArea.Size = UDim2.new(1, -20, 1, -110)
     updateBlur()
 end)
 
+-- Özellik: Tasarladığım Temayı Uygula
 AddButton(tabDesigner, "Tasarladığım Temayı Uygula", function()
     applyTheme("Custom Designer")
 end)
@@ -23607,9 +24138,11 @@ function rebuildSlotsUI()
     end
 end
 
+-- Özellik: Tasarımı Kaydet
 AddLabel(tabSlots, "Tasarımı Kaydet")
 slotNameInput = AddTextBox(tabSlots, "Yeni Slot Adı Yaz...", function() end)
 
+-- Özellik: Şu Anki Tasarımı Bu Slota Kaydet
 AddButton(tabSlots, "Şu Anki Tasarımı Bu Slota Kaydet", function()
     local name = slotNameInput.Text
     if name == "" then return end
@@ -23643,9 +24176,11 @@ AddButton(tabSlots, "Şu Anki Tasarımı Bu Slota Kaydet", function()
     slotNameInput.Text = ""
 end)
 
+-- Özellik: Kayıtlı Profil Slotların
 AddLabel(tabSlots, "Kayıtlı Profil Slotların")
 rebuildSlotsUI()
 
+-- Özellik: Konumum
 AddLabel(tabUlasim, "Konumum")
 coordLabel = AddLabel(tabUlasim, "X: 0  Y: 0  Z: 0")
 task.spawn(function()
@@ -23659,6 +24194,7 @@ task.spawn(function()
     end
 end)
 
+-- Özellik: Koordinata Işınlan
 AddLabel(tabUlasim, "Koordinata Işınlan")
 coordInputFrame = Instance.new("Frame", tabUlasim)
 coordInputFrame.Size = UDim2.new(1, -10, 0, 35)
@@ -23691,6 +24227,7 @@ xBox = CreateCoordBox("X:", UDim2.new(0, 0, 0, 0), coordInputFrame)
 yBox = CreateCoordBox("Y:", UDim2.new(0.33, 0, 0, 0), coordInputFrame)
 zBox = CreateCoordBox("Z:", UDim2.new(0.66, 0, 0, 0), coordInputFrame)
 
+-- Özellik: Işınlan (Koordinat)
 AddButton(tabUlasim, "Işınlan (Koordinat)", function()
     local x = tonumber(xBox.Text)
     local y = tonumber(yBox.Text)
@@ -23703,7 +24240,9 @@ AddButton(tabUlasim, "Işınlan (Koordinat)", function()
     end
 end)
 
+-- Özellik: Oyuncuya Işınlan
 AddLabel(tabUlasim, "Oyuncuya Işınlan")
+-- Özellik: Oyuncu Seç & Işınlan
 AddButton(tabUlasim, "Oyuncu Seç & Işınlan", function()
     local plrs = Players:GetPlayers()
     local choices = {}
@@ -23724,6 +24263,7 @@ AddButton(tabUlasim, "Oyuncu Seç & Işınlan", function()
 end)
 
 tpPlayerBox = AddTextBox(tabUlasim, "Oyuncu İsmi Yaz", function() end)
+-- Özellik: İsme Göre Işınlan
 AddButton(tabUlasim, "İsme Göre Işınlan", function()
     local name = tpPlayerBox.Text
     local target = Players:FindFirstChild(name)
@@ -23736,6 +24276,7 @@ AddButton(tabUlasim, "İsme Göre Işınlan", function()
     end
 end)
 
+-- Özellik: Workspace Explorer
 AddLabel(tabStudio, "Workspace Explorer")
 workspaceSelectedLabel = AddLabel(tabStudio, "Seçili: Yok")
 workspaceExplorerSearch = AddTextBox(tabStudio, "Workspace içinde ara...", function() end)
@@ -23910,7 +24451,9 @@ function buildExplorer()
     end
 end
 
+-- Özellik: Workspace Yenile
 AddButton(tabStudio, "Workspace Yenile", buildExplorer)
+-- Özellik: Explorer'ı Unload
 AddButton(tabStudio, "Explorer'ı Unload", unloadWorkspaceExplorer)
 
 _G.ananistancommandcenterWorkspaceESPObjects = _G.ananistancommandcenterWorkspaceESPObjects or {}
@@ -24010,6 +24553,7 @@ _G.ananistancommandcenterNameSearchWorkspaceESP = function(text)
     end
 end
 
+-- Özellik: ESP
 AddButton(tabStudio, "ESP", function()
     if not selectedWorkspaceObject then return end
     pcall(function()
@@ -24018,6 +24562,7 @@ AddButton(tabStudio, "ESP", function()
     end)
 end)
 
+-- Özellik: Workspace ESP Temizle
 AddButton(tabStudio, "Workspace ESP Temizle", function()
     pcall(function()
         _G.ananistancommandcenterClearWorkspaceESP()
@@ -24028,21 +24573,26 @@ workspaceExplorerSearch.FocusLost:Connect(function()
     if explorerLoaded then buildExplorer() end
 end)
 
+-- Özellik: Seçili Objeye Işınlan
 AddButton(tabStudio, "Seçili Objeye Işınlan", function()
     teleportToInstance(selectedWorkspaceObject)
 end)
+-- Özellik: Seçili Objeyi Yanıma Getir
 AddButton(tabStudio, "Seçili Objeyi Yanıma Getir", function()
     bringInstanceToPlayer(selectedWorkspaceObject)
 end)
 
 saveLocationBox = AddTextBox(tabUlasim, "Konum adı yaz...", function() end)
+-- Özellik: Konumu Kaydet
 AddButton(tabUlasim, "Konumu Kaydet", function()
     saveCurrentLocation(saveLocationBox.Text)
 end)
+-- Özellik: Kayıtlı Konuma Işınlan
 AddButton(tabUlasim, "Kayıtlı Konuma Işınlan", function()
     teleportToSavedLocation(saveLocationBox.Text)
 end)
 
+-- Özellik: Yakındaki Oyuncular
 AddLabel(tabUlasim, "Yakındaki Oyuncular")
 nearbyPlayerBox = AddTextBox(tabUlasim, "Oyuncu seç / adı yaz...", function() end)
 nearbyPlayers = {}
@@ -24065,7 +24615,9 @@ function refreshNearbyPlayers()
         nearbyPlayerBox.Text = ""
     end
 end
+-- Özellik: Oyuncu Listesini Yenile
 AddButton(tabUlasim, "Oyuncu Listesini Yenile", refreshNearbyPlayers)
+-- Özellik: En Yakındaki Oyuncuya Işınlan
 AddButton(tabUlasim, "En Yakındaki Oyuncuya Işınlan", function()
     refreshNearbyPlayers()
     local name = nearbyPlayerBox.Text
@@ -24603,8 +25155,10 @@ do
         end
         return false
     end
+    -- Özellik: Tema / Stil Config (ayrı)
     AddLabel(tabSettings, "Tema / Stil Config (ayrı)")
     local themeNameBox = AddTextBox(tabSettings, "Tema config adı", function() end)
+    -- Özellik: Tema Config Kaydet
     AddButton(tabSettings, "Tema Config Kaydet", function()
         ensureThemeFolder()
         local n = tostring(themeNameBox.Text or ""):gsub("^%s+",""):gsub("%s+$","")
@@ -24614,6 +25168,7 @@ do
         end)
         notify("Tema Config", ok and ("Kaydedildi: " .. n) or "Kayıt başarısız", 3)
     end)
+    -- Özellik: Tema Config Yükle
     AddButton(tabSettings, "Tema Config Yükle", function()
         local n = tostring(themeNameBox.Text or "")
         local ok, data = pcall(function()
@@ -24736,7 +25291,9 @@ do
         if saved then delivery = delivery .. " ve ACC_SCAN_LOG.txt dosyasına kaydedildi" end
         notify("ACC Tarama", delivery .. ".")
     end
+    -- Özellik: Tüm Scripti Tara
     AddButton(tabScan, "Tüm Scripti Tara", runACCScan)
+    -- Özellik: Logu Panoya Kopyala
     AddButton(tabScan, "Logu Panoya Kopyala", function()
         if lastScanLog == "" then notify("ACC Tarama", "Önce tarama yap."); return end
         local copied = false
@@ -24745,5 +25302,3 @@ do
         notify("ACC Tarama", copied and "Log kopyalandı." or "Clipboard desteği yok; log kutusundan kopyala.")
     end)
 end
-
-
