@@ -15401,7 +15401,7 @@ task.spawn(function()
 
     searchInput:GetPropertyChangedSignal("Text"):Connect(function()
         if page.Visible then
-            SearchState.Query = searchInput.Text 
+            SearchState.Query = searchInput.Text
             RunSearch()
         end
     end)
