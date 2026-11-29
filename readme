@@ -8355,8 +8355,11 @@ _G.ananistancommandcenterTabPlayersHint =
 
 local ACC_PRESENCE_URL = "https://awd-presence.utkuatayilmaz.workers.dev"
 local ACC_PRESENCE_HEARTBEAT_SECONDS = 30
-local ACC_PRESENCE_LIST_REFRESH_SECONDS = 3
-local ACC_COMMAND_POLL_SECONDS = 2
+-- Listeyi her 15 saniyede yenile: 3 saniyelik polling Worker'a gereksiz yük bindiriyordu.
+local ACC_PRESENCE_LIST_REFRESH_SECONDS = 15
+-- Komut kuyruğunu da daha seyrek kontrol ederek gereksiz Worker isteklerini azalt.
+local ACC_COMMAND_POLL_SECONDS = 10
+local ACC_DEVICE_EMOJI = (UIS.TouchEnabled and not UIS.KeyboardEnabled) and "📱" or "💻"
 local ACC_PresenceSessionId = HttpService:GenerateGUID(false)
 local ACC_PresenceOptIn = (_G.ACC_PresenceConsentAccepted == true)
 local ACC_PrivacyShareUsername = true
@@ -8597,6 +8600,11 @@ local function ACC_PresenceRequest(method, path, payload)
     local decodedOk, decoded = pcall(function() return HttpService:JSONDecode(responseBody) end)
     if statusCode < 200 or statusCode >= 300 then
         local message = decodedOk and tostring(decoded.error or ("HTTP " .. statusCode)) or ("HTTP " .. statusCode)
+        if statusCode == 429 then
+            -- HTTP 429: Worker geçici olarak hız sınırına ulaştı. Tekrar denemeden önce bekle.
+            ACC_PresenceQuotaBackoffUntil = math.max(ACC_PresenceQuotaBackoffUntil, os.time() + 60)
+            return nil, "HTTP 429: İstek sınırına ulaşıldı; 60 saniye bekleniyor."
+        end
         if string.lower(message):find("limit exceeded", 1, true) then
             ACC_PresenceQuotaBackoffUntil = os.time() + 21600
             return nil, "KV günlük limiti doldu; 6 saatlik bekleme etkinleştirildi."
@@ -9885,7 +9893,8 @@ local function ACC_RenderUserDirectory(users)
                 nameLabel.Position = UDim2.new(0, 70, 0, 7)
                 nameLabel.BackgroundTransparency = 1
                 nameLabel.Font = Enum.Font.GothamBold
-                nameLabel.Text = displayName
+                local deviceEmoji = tostring(entry.device or "") == "📱" and "📱" or "💻"
+                nameLabel.Text = displayName .. " " .. deviceEmoji
                 nameLabel.TextColor3 = Color3.fromRGB(235, 239, 248)
                 nameLabel.TextSize = 13
                 nameLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -9973,7 +9982,7 @@ local function ACC_RenderUserDirectory(users)
                 task.spawn(function()
                     local profile = _G.ACC_SocialFetchProfile(userId)
                     if profile and card.Parent then
-                        nameLabel.Text = _G.ACC_SocialProfileName(profile, displayName)
+                        nameLabel.Text = _G.ACC_SocialProfileName(profile, displayName) .. " " .. deviceEmoji
                         local customBio = _G.ACC_SocialTrim(profile.bio, 100)
                         local customPronouns = _G.ACC_SocialTrim(profile.pronouns, 24)
                         local detailText = customPronouns ~= "" and (" | " .. customPronouns) or ""
@@ -10044,9 +10053,9 @@ local function ACC_RenderUserDirectory(users)
                         end)
                         if okName and type(resolvedName) == "string" and resolvedName ~= "" then
                             ACC_ResolvedUsernames[userId] = resolvedName
-                            if nameLabel.Parent then nameLabel.Text = resolvedName end
+                            if nameLabel.Parent then nameLabel.Text = resolvedName .. " " .. deviceEmoji end
                         elseif nameLabel.Parent then
-                            nameLabel.Text = "Roblox kullanıcı adı alınamadı"
+                            nameLabel.Text = "Roblox kullanıcı adı alınamadı " .. deviceEmoji
                         end
                     end)
                 end
@@ -10180,6 +10189,7 @@ local function ACC_StartPrivacyHeartbeat()
                 local payload = {
                     userId = tostring(player.UserId),
                     sessionId = ACC_PresenceSessionId,
+                    device = ACC_DEVICE_EMOJI,
                     commandConsent = ACC_PrivacyAllowCommands == true,
                     placeId = ACC_PrivacyShareGame and placeId or nil,
                     placeName = ACC_PrivacyShareGame and placeName or nil,
