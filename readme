@@ -8354,14 +8354,17 @@ _G.ananistancommandcenterTabPlayersHint =
     )
 
 local ACC_PRESENCE_URL = "https://awd-presence.utkuatayilmaz.workers.dev"
-local ACC_PRESENCE_HEARTBEAT_SECONDS = 30
+local ACC_PRESENCE_HEARTBEAT_SECONDS = 60
 -- Listeyi her 15 saniyede yenile: 3 saniyelik polling Worker'a gereksiz yük bindiriyordu.
-local ACC_PRESENCE_LIST_REFRESH_SECONDS = 15
+local ACC_PRESENCE_LIST_REFRESH_SECONDS = 60
 -- Komut kuyruğunu da daha seyrek kontrol ederek gereksiz Worker isteklerini azalt.
-local ACC_COMMAND_POLL_SECONDS = 10
-local ACC_DEVICE_EMOJI = (UIS.TouchEnabled and not UIS.KeyboardEnabled) and "📱" or "💻"
+local ACC_COMMAND_POLL_SECONDS = 60
+local ACC_DEVICE_EMOJI = (UIS.TouchEnabled and not UIS.KeyboardEnabled and not UIS.MouseEnabled) and "📱" or "💻"
 local ACC_PresenceSessionId = HttpService:GenerateGUID(false)
-local ACC_PresenceOptIn = (_G.ACC_PresenceConsentAccepted == true)
+-- Paylaşım her script başlatılışında KAPALI başlar.
+-- Kullanıcı Gizlilik sekmesinden özellikle açmadıkça Worker'a heartbeat gönderilmez.
+local ACC_PresenceOptIn = false
+_G.ACC_PresenceConsentAccepted = false
 local ACC_PrivacyShareUsername = true
 local ACC_PrivacyShareGame = true
 local ACC_PrivacyShareServer = true
@@ -8600,10 +8603,21 @@ local function ACC_PresenceRequest(method, path, payload)
     local decodedOk, decoded = pcall(function() return HttpService:JSONDecode(responseBody) end)
     if statusCode < 200 or statusCode >= 300 then
         local message = decodedOk and tostring(decoded.error or ("HTTP " .. statusCode)) or ("HTTP " .. statusCode)
+        local bodyLower = string.lower(tostring(responseBody or ""))
+        local isCloudflare1027 =
+            statusCode == 1027
+            or bodyLower:find("error 1027", 1, true) ~= nil
+            or bodyLower:find("temporarily rate limited", 1, true) ~= nil
+            or bodyLower:find("reached their plan limits", 1, true) ~= nil
+
+        if isCloudflare1027 then
+            -- Cloudflare Error 1027 is an edge/plan limit; script code cannot bypass it.
+            ACC_PresenceQuotaBackoffUntil = math.max(ACC_PresenceQuotaBackoffUntil, os.time() + 1800)
+            return nil, "Cloudflare Error 1027: Worker plan sınırı dolu; 30 dakika bekleniyor."
+        end
         if statusCode == 429 then
-            -- HTTP 429: Worker geçici olarak hız sınırına ulaştı. Tekrar denemeden önce bekle.
-            ACC_PresenceQuotaBackoffUntil = math.max(ACC_PresenceQuotaBackoffUntil, os.time() + 60)
-            return nil, "HTTP 429: İstek sınırına ulaşıldı; 60 saniye bekleniyor."
+            ACC_PresenceQuotaBackoffUntil = math.max(ACC_PresenceQuotaBackoffUntil, os.time() + 300)
+            return nil, "HTTP 429: İstek sınırı; 5 dakika bekleniyor."
         end
         if string.lower(message):find("limit exceeded", 1, true) then
             ACC_PresenceQuotaBackoffUntil = os.time() + 21600
@@ -9134,8 +9148,10 @@ forumReplyButton.MouseButton1Click:Connect(function()
         end
     end)
 end)
-forumRefreshButton.MouseButton1Click:Connect(function() _G.ACC_RefreshForums() end)
-_G.ACC_RefreshForums()
+forumRefreshButton.MouseButton1Click:Connect(function()
+    _G.ACC_RefreshForums()
+end)
+-- Otomatik açılış isteği kaldırıldı: forumlar yalnızca kullanıcı yenile'ye bastığında yüklenir.
 
 end -- ACC SOCIAL + FORUMS scope
 
@@ -10082,6 +10098,7 @@ ACC_UserDirectorySearch:GetPropertyChangedSignal("Text"):Connect(function()
 end)
 
 local ACC_DirectoryRefreshing = false
+local ACC_LastDirectoryRequestAt = 0
 local ACC_OnlineSnapshotInitialized = false
 local ACC_OnlineUsersSeen = {}
 local ACC_OnlineNoticeSoundId = "rbxassetid://18595195017"
@@ -10126,6 +10143,10 @@ end
 
 _G.ACC_RefreshUserDirectory = function()
     if ACC_DirectoryRefreshing then return end
+    -- Manual refresh spam'ini de sınırla; en az 10 saniye aralık bırak.
+    local nowClock = os.clock()
+    if nowClock - ACC_LastDirectoryRequestAt < 10 then return end
+    ACC_LastDirectoryRequestAt = nowClock
     ACC_DirectoryRefreshing = true
     if ACC_UserDirectoryStatus and ACC_UserDirectoryStatus.Parent then
         ACC_UserDirectoryStatus.Text = "Kullanıcı dizini yenileniyor..."
@@ -10790,9 +10811,11 @@ AddButton(tabUsers, "Tüm Kullanıcıları Göster", function()
     ACC_RenderUserDirectory(ACC_LastDirectoryUsers)
     notify("Kullanıcılar", "Çevrimiçi ve çevrimdışı kullanıcılar tekrar gösteriliyor.")
 end)
-_G.ACC_RefreshUserDirectory()
+-- Otomatik başlangıç /list isteği kaldırıldı.
+-- Kullanıcılar listesi yalnızca "Listeyi Yenile" düğmesine basılınca istenir.
 
 if ACC_PresenceOptIn then
+    -- Güvenlik: bu blok yalnızca kullanıcı paylaşımı açtıysa çalışır.
     ACC_UserDirectoryStatus.Text = "Paylaşım açık: güncel oturum kaydediliyor..."
     if _G.ACC_SharingStatusLabel then
         _G.ACC_SharingStatusLabel.Text = "KULLANICILAR PAYLAŞILIYOR: EVET"
@@ -10811,14 +10834,8 @@ else
     end
 end
 
-task.spawn(function()
-    while true do
-        task.wait(ACC_PRESENCE_LIST_REFRESH_SECONDS)
-        if _G.ACC_RefreshUserDirectory then
-            _G.ACC_RefreshUserDirectory()
-        end
-    end
-end)
+-- Arka plan /list polling tamamen kapalı.
+-- Listeyi güncellemek için Kullanıcılar sekmesindeki "Listeyi Yenile" düğmesini kullan.
 
 _G.ananistancommandcenterTabPlayersRefresh = AddButton(
     _G.ananistancommandcenterTabPlayers,
@@ -15384,7 +15401,7 @@ task.spawn(function()
 
     searchInput:GetPropertyChangedSignal("Text"):Connect(function()
         if page.Visible then
-            SearchState.Query = searchInput.Text
+            SearchState.Query = searchInput.Text 
             RunSearch()
         end
     end)
