@@ -1284,20 +1284,20 @@ function ACC_StartFreecam()
         local lookVec, rightVec = rot.LookVector, rot.RightVector
         local move = Vector3.zero
 
-        if UIS:IsKeyDown(Enum.KeyCode.W) then move += lookVec end
-        if UIS:IsKeyDown(Enum.KeyCode.S) then move -= lookVec end
-        if UIS:IsKeyDown(Enum.KeyCode.A) then move -= rightVec end
-        if UIS:IsKeyDown(Enum.KeyCode.D) then move += rightVec end
-        if UIS:IsKeyDown(Enum.KeyCode.E) or UIS:IsKeyDown(Enum.KeyCode.Space) then move += Vector3.yAxis end
-        if UIS:IsKeyDown(Enum.KeyCode.Q) or UIS:IsKeyDown(Enum.KeyCode.LeftControl) then move -= Vector3.yAxis end
+        if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + lookVec end
+        if UIS:IsKeyDown(Enum.KeyCode.S) then move = move - lookVec end
+        if UIS:IsKeyDown(Enum.KeyCode.A) then move = move - rightVec end
+        if UIS:IsKeyDown(Enum.KeyCode.D) then move = move + rightVec end
+        if UIS:IsKeyDown(Enum.KeyCode.E) or UIS:IsKeyDown(Enum.KeyCode.Space) then move = move + Vector3.yAxis end
+        if UIS:IsKeyDown(Enum.KeyCode.Q) or UIS:IsKeyDown(Enum.KeyCode.LeftControl) then move = move - Vector3.yAxis end
 
         if move.Magnitude > 0 then move = move.Unit end
         local speed = freecamSpeed * 16
         if UIS:IsKeyDown(Enum.KeyCode.LeftShift) or UIS:IsKeyDown(Enum.KeyCode.RightShift) then
-            speed *= 3
+            speed = speed * 3
         end
 
-        freecamPos += move * speed * dt
+        freecamPos = freecamPos + move * speed * dt
         currentCam.CFrame = CFrame.new(freecamPos) * rot
     end)
 end
@@ -6442,7 +6442,7 @@ do
     local order = 0
     for _, row in ipairs(tabChangelogs:GetChildren()) do
         if row:IsA("Frame") and row.Name == "ACC_LabelRow" then
-            order += 1
+            order = order + 1
             local label = row:FindFirstChild("ACC_LabelText")
             if label and label:IsA("TextLabel") then
                 local isHeader = row.Size.Y.Offset <= 30
