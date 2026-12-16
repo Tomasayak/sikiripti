@@ -1,6 +1,17 @@
 -- [[ ACC HUB ]] --
 -- [[ Servisler ve temel başlangıç ayarları ]]
 UIS = game:GetService("UserInputService")
+-- ACC cihaz sınıflandırması: dokunmatik telefon/tabletler mobil arayüzü kullanır.
+local function ACC_DetectMobileDevice()
+    local touch = false
+    local keyboard = true
+    local width = 1920
+    pcall(function() touch = UIS.TouchEnabled end)
+    pcall(function() keyboard = UIS.KeyboardEnabled end)
+    pcall(function() width = UIS:GetViewportSize().X end)
+    return touch and (not keyboard or width <= 900)
+end
+_G.ACC_IsMobileDevice = ACC_DetectMobileDevice()
 TweenService = game:GetService("TweenService")
 CoreGui = game:GetService("CoreGui")
 Players = game:GetService("Players")
@@ -1198,14 +1209,15 @@ function ACC_StopFreecam()
         cam.CameraSubject = freecamOrigCam.CameraSubject
         cam.FieldOfView = freecamOrigCam.FieldOfView or 70
     end
+    local restore = freecamOrigCam
     freecamOrigCam = nil
     pcall(function()
-        -- Do not restore LockCenter: it can leave the cursor pinned after freecam.
         UIS.MouseBehavior = Enum.MouseBehavior.Default
         UIS.MouseIconEnabled = true
     end)
     freecamOrigMouseBehavior = nil
-    ACC_UnfreezeCharacterFromFreecam()
+    -- Character state is intentionally untouched. If the player was seated,
+    -- the original Humanoid/seat relationship remains intact.
     if _G.ACC_SetFreecamHUDMode then
         _G.ACC_SetFreecamHUDMode(_G.ACC_FreecamHUDMode or "Off")
     end
@@ -1221,11 +1233,18 @@ function ACC_StartFreecam()
     local cam = workspace.CurrentCamera
     if not cam then return end
 
+    -- Freecam yalnızca kamerayı ayırır. Humanoid, SeatPart, SeatWeld,
+    -- Anchored, PlatformStand ve karakter CFrame değerlerine dokunulmaz.
+    -- Böylece oyuncu koltukta otururken de oturuşu bozulmaz.
+    local char = player.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
     freecamOrigCam = {
         CameraType = cam.CameraType,
-        CameraSubject = cam.CameraSubject,
+        CameraSubject = cam.CameraSubject or hum,
         CFrame = cam.CFrame,
-        FieldOfView = cam.FieldOfView
+        FieldOfView = cam.FieldOfView,
+        SeatPart = hum and hum.SeatPart or nil,
+        WasSeated = hum and hum.Sit or false
     }
     freecamOrigMouseBehavior = UIS.MouseBehavior
 
@@ -1243,14 +1262,13 @@ function ACC_StartFreecam()
         UIS.MouseIconEnabled = false
     end)
 
-    ACC_FreezeCharacterForFreecam()
     freecamEnabled = true
     if _G.ACC_SetFreecamHUDMode then
         _G.ACC_SetFreecamHUDMode(_G.ACC_FreecamHUDMode or "Off")
     end
 
-    -- Scroll = hız (Studio gibi)
-    freecamScrollConn = UIS.InputChanged:Connect(function(input, gp)
+    if freecamScrollConn then freecamScrollConn:Disconnect() end
+    freecamScrollConn = UIS.InputChanged:Connect(function(input)
         if not freecamEnabled then return end
         if input.UserInputType == Enum.UserInputType.MouseWheel then
             local z = input.Position.Z
@@ -1262,51 +1280,36 @@ function ACC_StartFreecam()
         end
     end)
 
+    if freecamConn then freecamConn:Disconnect() end
     freecamConn = RunService.RenderStepped:Connect(function(dt)
         if not freecamEnabled then return end
-        local cam = workspace.CurrentCamera
-        if not cam then return end
+        local currentCam = workspace.CurrentCamera
+        if not currentCam then return end
 
-        -- Mouse look (LockCenter sayesinde delta sürekli gelir)
         local delta = UIS:GetMouseDelta()
         local sens = 0.0025
         freecamYaw = freecamYaw - delta.X * sens
         freecamPitch = math.clamp(freecamPitch - delta.Y * sens, math.rad(-89), math.rad(89))
 
         local rot = CFrame.Angles(0, freecamYaw, 0) * CFrame.Angles(freecamPitch, 0, 0)
-        local lookVec = rot.LookVector
-        local rightVec = rot.RightVector
-        local upVec = Vector3.new(0, 1, 0)
-
+        local lookVec, rightVec = rot.LookVector, rot.RightVector
         local move = Vector3.zero
-        if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + lookVec end
-        if UIS:IsKeyDown(Enum.KeyCode.S) then move = move - lookVec end
-        if UIS:IsKeyDown(Enum.KeyCode.A) then move = move - rightVec end
-        if UIS:IsKeyDown(Enum.KeyCode.D) then move = move + rightVec end
-        if UIS:IsKeyDown(Enum.KeyCode.E) or UIS:IsKeyDown(Enum.KeyCode.Space) then move = move + upVec end
-        if UIS:IsKeyDown(Enum.KeyCode.Q) or UIS:IsKeyDown(Enum.KeyCode.LeftControl) then move = move - upVec end
 
-        if move.Magnitude > 0 then
-            move = move.Unit
-        end
+        if UIS:IsKeyDown(Enum.KeyCode.W) then move += lookVec end
+        if UIS:IsKeyDown(Enum.KeyCode.S) then move -= lookVec end
+        if UIS:IsKeyDown(Enum.KeyCode.A) then move -= rightVec end
+        if UIS:IsKeyDown(Enum.KeyCode.D) then move += rightVec end
+        if UIS:IsKeyDown(Enum.KeyCode.E) or UIS:IsKeyDown(Enum.KeyCode.Space) then move += Vector3.yAxis end
+        if UIS:IsKeyDown(Enum.KeyCode.Q) or UIS:IsKeyDown(Enum.KeyCode.LeftControl) then move -= Vector3.yAxis end
 
-        -- Shift = geçici hız boost (scroll hızının üstüne)
+        if move.Magnitude > 0 then move = move.Unit end
         local speed = freecamSpeed * 16
         if UIS:IsKeyDown(Enum.KeyCode.LeftShift) or UIS:IsKeyDown(Enum.KeyCode.RightShift) then
-            speed = speed * 3
+            speed *= 3
         end
 
-        freecamPos = freecamPos + move * speed * dt
-        cam.CFrame = CFrame.new(freecamPos) * rot
-
-        -- Karakter hâlâ kilitli kalsın (respawn vs. olursa tekrar dene)
-        if freecamFrozenChar and freecamFrozenChar.Parent then
-            local root = freecamFrozenChar:FindFirstChild("HumanoidRootPart")
-            if root and not root.Anchored then
-                root.Anchored = true
-                root.AssemblyLinearVelocity = Vector3.zero
-            end
-        end
+        freecamPos += move * speed * dt
+        currentCam.CFrame = CFrame.new(freecamPos) * rot
     end)
 end
 
@@ -1321,7 +1324,7 @@ function toggleFreecam()
 end
 
 function runGrapple()
-    loadstring(game:HttpGet("https://raw.githubusercontent.com/0Ben1/fe/main/obf_E872F3ky4888TSVdj6Adgi1hSLtM038AyxVpTVw07QA3QUDcI3sxmuD869hYR4id.lua.txt"))()
+    ACC_RunExternalSingleton("obf_E872F3ky4888TSVdj6Adgi1hSLtM038AyxVpTVw07QA3QUDcI3sxmuD869hYR4id.lua.txt", function() loadstring(game:HttpGet("https://raw.githubusercontent.com/0Ben1/fe/main/obf_E872F3ky4888TSVdj6Adgi1hSLtM038AyxVpTVw07QA3QUDcI3sxmuD869hYR4id.lua.txt"))() end)
 end
 
 -- [[ ESP sistemi: oyuncu etiketleri, kutular, sağlık ve duvar görünürlüğü ]]
@@ -1664,24 +1667,58 @@ function updateAllESP()
     end
 end
 
+-- External modül başlatıcısı: aynı modül yeniden seçilirse önceki
+-- başlatma coroutine'ini ve varsa modülün sağladığı cleanup callback'ini durdurur.
+_G.ACC_ExternalModuleRuns = _G.ACC_ExternalModuleRuns or {}
+function ACC_RunExternalSingleton(moduleKey, callback)
+    moduleKey = tostring(moduleKey)
+    local registry = _G.ACC_ExternalModuleRuns
+    local previous = registry[moduleKey]
+    if previous then
+        if type(previous.cleanup) == "function" then
+            pcall(previous.cleanup)
+        end
+        if previous.thread then
+            pcall(task.cancel, previous.thread)
+        end
+    end
+
+    local entry = {thread = nil, cleanup = nil, startedAt = os.clock()}
+    registry[moduleKey] = entry
+    entry.thread = task.spawn(function()
+        local ok, err = pcall(callback)
+        if registry[moduleKey] == entry then
+            entry.thread = nil
+            if not ok then
+                pcall(function()
+                    notify("ACC Script", moduleKey .. ": " .. tostring(err), 4)
+                end)
+            end
+        end
+    end)
+    return entry
+end
+
 function runFly()
     local UserInputService = game:GetService("UserInputService")
     local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
  
-    if isMobile then
-        loadstring(game:HttpGet("https://raw.githubusercontent.com/396abc/Script/refs/heads/main/MobileFly.lua"))()
-    else
-        loadstring(game:HttpGet("https://pastebin.com/raw/ByKS7S6k"))()
-    end
+    ACC_RunExternalSingleton("Yaw Fly", function()
+        if isMobile then
+            ACC_RunExternalSingleton("MobileFly.lua", function() loadstring(game:HttpGet("https://raw.githubusercontent.com/396abc/Script/refs/heads/main/MobileFly.lua"))() end)
+        else
+            ACC_RunExternalSingleton("ByKS7S6k", function() loadstring(game:HttpGet("https://pastebin.com/raw/ByKS7S6k"))() end)
+        end
+    end)
 end
 
 function runInfiniteYield()
-    loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()
+    ACC_RunExternalSingleton("source", function() loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))() end)
 end
 
 function runananistancommandcenterAI()
     pcall(function()
-        loadstring(game:HttpGet("https://pastebin.com/raw/x6G1dmEZ"))()
+        ACC_RunExternalSingleton("x6G1dmEZ", function() loadstring(game:HttpGet("https://pastebin.com/raw/x6G1dmEZ"))() end)
     end)
 end
 
@@ -3453,7 +3490,7 @@ local dragStartAbsoluteSize = nil
 local dragTouchInput = nil
 
 topbar.InputBegan:Connect(function(input)
-    if _G.ACC_FreeDesignMode then return end
+    if _G.ACC_FreeDesignMode or ACC_DetectMobileDevice() then return end
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
         dragging = true
         dragStart = input.Position
@@ -3465,7 +3502,9 @@ end)
 
 UIS.InputChanged:Connect(function(input)
     if not dragging or _G.ACC_FreeDesignMode then return end
-    if input.UserInputType ~= Enum.UserInputType.MouseMovement then return end
+    local isMouseMove = input.UserInputType == Enum.UserInputType.MouseMovement
+    local isDragTouch = input.UserInputType == Enum.UserInputType.Touch and dragTouchInput ~= nil
+    if not isMouseMove and not isDragTouch then return end
 
     local delta = input.Position - dragStart
     if dragStartAbsoluteSize then
@@ -4031,19 +4070,22 @@ function CreateTab(name)
         local theme = themeData[currentTheme] or themeData["ϟϟ Theme"]
         local base = ACC_GetThemeColor(theme, "UnselectedTabBtn", ACC_GetThemeColor(theme, "TopbarBG", Color3.fromRGB(18, 18, 22)))
         local accent = ACC_GetThemeColor(theme, "Accent", Color3.fromRGB(180, 190, 210))
+        local selected = state == "selected"
+        local hovered = state == "hover"
+        local textColor = ACC_ThemeTextColor(theme)
         for _, glyphPart in ipairs(glyphParts) do
             if glyphPart and glyphPart.Parent then
                 if glyphPart:IsA("ImageLabel") then
-                    local t = selected and 0 or (hovered and 0.08 or 0.12)
-                    smoothTween(glyphPart, {ImageTransparency = t, ImageColor3 = Color3.fromRGB(255, 255, 255)}, 0.16)
+                    local transparency = selected and 0 or (hovered and 0.06 or 0.14)
+                    smoothTween(glyphPart, {
+                        ImageTransparency = transparency,
+                        ImageColor3 = Color3.fromRGB(255, 255, 255)
+                    }, 0.22)
                 else
-                    smoothTween(glyphPart, {BackgroundColor3 = accent}, 0.16)
+                    smoothTween(glyphPart, {BackgroundColor3 = accent}, 0.22)
                 end
             end
         end
-        local textColor = ACC_ThemeTextColor(theme)
-        local selected = state == "selected"
-        local hovered = state == "hover"
         local fill = selected
             and ACC_MixColor(ACC_GetThemeColor(theme, "ButtonBG", base), accent, 0.18)
             or (hovered and ACC_MixColor(base, accent, 0.12) or base)
@@ -4099,7 +4141,7 @@ function CreateTab(name)
         scroll.Visible = true
         scroll.Position = UDim2.new(0, 10, 0, 5)
         scroll.ZIndex = 6
-        smoothTween(scroll, {Position = UDim2.new(0, 0, 0, 0)}, 0.28)
+        smoothTween(scroll, {Position = UDim2.new(0, 0, 0, 0)}, 0.34)
     end
 
     tabBtn.MouseButton1Click:Connect(function()
@@ -6390,6 +6432,15 @@ AddLabel(tabChangelogs, "Güvenlik ve kararlılık", false)
 AddLabel(tabChangelogs, "Kullanıcı dizini katılımı açık rızaya bağlıdır; izin tercihi cihazda saklanabilir.", true)
 -- Özellik: SON DÜZENLEMELER
 AddLabel(tabChangelogs, "SON DÜZENLEMELER", false)
+AddLabel(tabChangelogs, "FREECAM / KOLTUK UYUMLULUĞU", false)
+AddLabel(tabChangelogs, "Freecam artık karakteri Anchored veya PlatformStand yapmaz; otururken açılıp kapatıldığında SeatWeld ve oturma durumu korunur.", true)
+AddLabel(tabChangelogs, "LEGACY UI", false)
+AddLabel(tabChangelogs, "ACC doğrudan klasik Legacy arayüzüyle açılır; arayüz modu seçme penceresi kaldırıldı.", true)
+AddLabel(tabChangelogs, "Legacy arayüzde sekme animasyonları, seçili durum vurguları ve içerik geçişleri daha akıcı hale getirildi.", true)
+AddLabel(tabChangelogs, "MOBİL / PC", false)
+AddLabel(tabChangelogs, "Ekran boyutuna göre otomatik ölçekleme ve dokunmatik ekranlarda taşmayı azaltan yerleşim eklendi.", true)
+AddLabel(tabChangelogs, "SCRIPT ÇALIŞTIRMA", false)
+AddLabel(tabChangelogs, "Yaw Fly yeniden başlatıldığında önceki başlatma coroutine'i iptal edilir; modül bazlı tekil çalıştırma kaydı eklendi.", true)
 -- Özellik: arayüz kontrolü
 AddLabel(tabChangelogs, "Ananistan bayrağı varsayılan olarak kapalıdır; arka plan görseli yuvarlatılmış kırpma alanına alındı.", true)
 -- Özellik: Gizlilik sekmesindeki gelen kullanıcı komutları izni daima açık olarak ayarlandı.
@@ -6398,6 +6449,67 @@ AddLabel(tabChangelogs, "Gizlilik sekmesindeki gelen kullanıcı komutları izni
 AddLabel(tabChangelogs, "Soldaki dikey sekmeler basılı tutularak yukarı/aşağı sürüklenebilir; sıralama animasyonla güncellenir.", true)
 -- Özellik: FOV çemberinin varsayılan rengi mavi yerine gri yapıldı.
 AddLabel(tabChangelogs, "FOV çemberinin varsayılan rengi mavi yerine gri yapıldı.", true)
+
+-- ACC LEGACY UI POLISH: changelog entries become clean, readable cards.
+do
+    local order = 0
+    for _, row in ipairs(tabChangelogs:GetChildren()) do
+        if row:IsA("Frame") and row.Name == "ACC_LabelRow" then
+            order += 1
+            local label = row:FindFirstChild("ACC_LabelText")
+            if label and label:IsA("TextLabel") then
+                local isHeader = row.Size.Y.Offset <= 30
+                row.BackgroundColor3 = isHeader and Color3.fromRGB(29, 29, 33) or Color3.fromRGB(20, 20, 23)
+                row.BackgroundTransparency = isHeader and 0.02 or 0
+                row.Size = UDim2.new(1, -8, 0, isHeader and 34 or 58)
+                row.LayoutOrder = order
+                local corner = row:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+                corner.CornerRadius = UDim.new(0, isHeader and 8 or 10)
+                corner.Parent = row
+                local stroke = row:FindFirstChild("ACC_ChangelogStroke") or Instance.new("UIStroke")
+                stroke.Name = "ACC_ChangelogStroke"
+                stroke.Color = Color3.fromRGB(105, 105, 112)
+                stroke.Transparency = isHeader and 0.76 or 0.88
+                stroke.Thickness = 1
+                stroke.Parent = row
+                label.Position = UDim2.fromOffset(13, isHeader and 0 or 7)
+                label.Size = UDim2.new(1, -42, 1, isHeader and 0 or -14)
+                label.TextYAlignment = isHeader and Enum.TextYAlignment.Center or Enum.TextYAlignment.Top
+                label.TextSize = isHeader and 13 or 11
+                label.Font = isHeader and Enum.Font.GothamBold or Enum.Font.Gotham
+                label.TextColor3 = isHeader and Color3.fromRGB(245, 245, 248) or Color3.fromRGB(190, 190, 198)
+                label.TextWrapped = true
+            end
+        end
+    end
+end
+
+-- Updated release notes for the legacy interface refresh.
+AddLabel(tabChangelogs, "LEGACY UI / GÖRSEL İYİLEŞTİRMELER", false)
+AddLabel(tabChangelogs, "Modern UI seçeneği ve arayüz modu seçme penceresi kaldırıldı; ACC doğrudan Legacy arayüzüyle açılır.", true)
+AddLabel(tabChangelogs, "Sekme geçişleri yumuşatıldı; ikon, metin ve seçili sekme vurguları aynı animasyon akışını kullanır.", true)
+AddLabel(tabChangelogs, "Kullanıcılar sekmesindeki renklerin tema dışı periyodik olarak değiştirilmesine neden olan renk dönüştürme döngüsü kaldırıldı.", true)
+AddLabel(tabChangelogs, "Changelog satırları başlık ve açıklama kartlarına ayrıldı; kenarlık, boşluk ve metin hiyerarşisi iyileştirildi.", true)
+
+task.defer(function()
+    task.wait()
+    for _, row in ipairs(tabChangelogs:GetChildren()) do
+        if row:IsA("Frame") and row.Name == "ACC_LabelRow" then
+            local label = row:FindFirstChild("ACC_LabelText")
+            if label then
+                local isHeader = row.Size.Y.Offset <= 34
+                row.BackgroundColor3 = isHeader and Color3.fromRGB(29, 29, 33) or Color3.fromRGB(20, 20, 23)
+                row.BackgroundTransparency = 0
+                local corner = row:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+                corner.CornerRadius = UDim.new(0, 9)
+                corner.Parent = row
+                label.TextColor3 = isHeader and Color3.fromRGB(245, 245, 248) or Color3.fromRGB(190, 190, 198)
+            end
+        end
+    end
+end)
+
+
 -- Özellik: Aim Part ayarları ANANISTAN Hedef kategorisi altında birleştirildi.
 AddLabel(tabChangelogs, "Aim Part ayarları ANANISTAN Hedef kategorisi altında birleştirildi.", true)
 -- Özellik: Aimbot duvar kontrolü Aimbot sekmesinde, ESP duvar kontrolü Görseller sekmesindedir.
@@ -6583,7 +6695,7 @@ end
 
 
 local accStyleNames = {
-    "ANA UI", "Altta Tablar", "Üstte Tablar", "Cam UI", "Modern UI",
+    "ANA UI", "Altta Tablar", "Üstte Tablar", "Cam UI",
     "Future UI", "EkranÜstü Tablar", "Sağda Tablar", "Solda Tablar",
     "Efektli UI", "Minimal UI", "Kompakt UI", "Geniş Panel",
     "Kart UI", "Terminal UI", "Neon UI", "Çift Sıra Tablar", "Köşeli UI"
@@ -6647,10 +6759,22 @@ local function accApplyVisual(style)
         sideCorner.CornerRadius = UDim.new(0, 19)
         sideGlassGradient.Enabled = true
     elseif style == "Modern UI" then
-        tabNav.BackgroundColor3, tabNav.BackgroundTransparency = Color3.fromRGB(25, 29, 39), 0.02
-        sideStroke.Color, sideStroke.Transparency, sideStroke.Thickness = Color3.fromRGB(90, 105, 130), 0.35, 1
-        sideCorner.CornerRadius = UDim.new(0, 8)
+        tabNav.BackgroundColor3, tabNav.BackgroundTransparency = Color3.fromRGB(18, 18, 20), 0.015
+        sideStroke.Color, sideStroke.Transparency, sideStroke.Thickness = Color3.fromRGB(150, 150, 155), 0.48, 1.15
+        sideCorner.CornerRadius = UDim.new(0, 14)
+        mainFrame.BackgroundColor3 = Color3.fromRGB(9, 9, 10)
+        mainFrame.BackgroundTransparency = 0.015
         sideGlassGradient.Enabled = false
+        for _, tab in ipairs(tabs) do
+            if tab.Btn and tab.Btn:IsA("TextButton") then
+                tab.Btn.Font = Enum.Font.GothamSemibold
+                tab.Btn.AutoButtonColor = false
+                tab.Btn.BackgroundColor3 = Color3.fromRGB(25, 25, 27)
+                tab.Btn.TextColor3 = Color3.fromRGB(220, 220, 224)
+                local c = tab.Btn:FindFirstChildOfClass("UICorner")
+                if c then c.CornerRadius = UDim.new(0, 10) end
+            end
+        end
     elseif style == "Future UI" then
         tabNav.BackgroundColor3, tabNav.BackgroundTransparency = Color3.fromRGB(8, 22, 39), 0.08
         sideStroke.Color, sideStroke.Transparency, sideStroke.Thickness = Color3.fromRGB(45, 190, 255), 0.18, 1.6
@@ -6723,8 +6847,8 @@ local function applyUILayout(styleName)
         contentPos, contentSize = UDim2.new(0,22,0,132), UDim2.new(1,-44,1,-170)
     elseif style == "Modern UI" then
         horizontal = true
-        navPos, navSize = UDim2.new(0,14,0,76), UDim2.new(1,-28,0,42)
-        contentPos, contentSize = UDim2.new(0,14,0,130), UDim2.new(1,-28,1,-168)
+        navPos, navSize = UDim2.new(0,18,0,78), UDim2.new(1,-36,0,48)
+        contentPos, contentSize = UDim2.new(0,18,0,140), UDim2.new(1,-36,1,-178)
         compact = true
     elseif style == "Future UI" then
         horizontal = true
@@ -6807,8 +6931,99 @@ for index, styleName in ipairs(accStyleNames) do
 end
 applyUILayout(accSelectedStyle)
 
+-- PC ve mobil için otomatik ölçek. Küçük ekranda panel taşmaz; masaüstünde
+-- mevcut 1020x680 ölçüsü korunur. Viewport değişince yeniden hesaplanır.
+local ACC_LastResponsiveMode = nil
+local function ACC_ApplyResponsiveScale()
+    if not mainFrame or not mainFrame.Parent then return end
+    local camera = workspace.CurrentCamera
+    local viewport = camera and camera.ViewportSize or UIS:GetViewportSize()
+    local mobile = ACC_DetectMobileDevice()
+    _G.ACC_IsMobileDevice = mobile
+
+    if mobile then
+        -- Telefonda küçük bir masaüstü penceresini küçültmek yerine ekranı kullan.
+        mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+        mainFrame.Position = UDim2.fromScale(0.5, 0.5)
+        mainFrame.Size = UDim2.new(1, -12, 1, -12)
+        if menuScale then menuScale.Scale = 1 end
+        if tabNav then tabNav.ScrollingEnabled = true end
+        if resizeGrip then resizeGrip.Visible = false end
+        if ACC_LastResponsiveMode ~= "mobile" and type(applyUILayout) == "function" then
+            pcall(applyUILayout, "Üstte Tablar")
+        end
+        if palette and palette.Parent then
+            palette.Size = UDim2.new(1, -20, 1, -20)
+            palette.Position = UDim2.fromScale(0.5, 0.5)
+            palette.AnchorPoint = Vector2.new(0.5, 0.5)
+        end
+    else
+        mainFrame.Size = UDim2.new(0, 1020, 0, 680)
+        mainFrame.AnchorPoint = Vector2.new(0, 0)
+        if resizeGrip then resizeGrip.Visible = true end
+        local scale = math.min(1, (viewport.X - 18) / 1020, (viewport.Y - 24) / 680)
+        scale = math.clamp(scale, 0.42, 1)
+        if menuScale then
+            TweenService:Create(menuScale, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Scale = scale}):Play()
+        end
+        if ACC_LastResponsiveMode == "mobile" and type(applyUILayout) == "function" then
+            pcall(applyUILayout, accSelectedStyle or "ANA UI")
+        end
+        if palette and palette.Parent then
+            palette.Size = UDim2.fromOffset(470, 430)
+            palette.Position = UDim2.new(0.5, -235, 0.5, -215)
+        end
+    end
+    ACC_LastResponsiveMode = mobile and "mobile" or "pc"
+    if ACC_MobileOpenButton then
+        ACC_MobileOpenButton.Visible = mobile and not mainFrame.Visible
+    end
+end
+ACC_ApplyResponsiveScale()
+
+-- Tema renkleri artık arka planda periyodik olarak değiştirilmez; sekmeler ve içerik kartları seçili temanın renklerini korur.
+
+if workspace.CurrentCamera then
+    workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(ACC_ApplyResponsiveScale)
+end
+
+-- Mobilde Insert tuşu olmadığı için bağımsız aç/kapat düğmesi.
+ACC_MobileOpenButton = Instance.new("TextButton")
+ACC_MobileOpenButton.Name = "ACC_MobileOpenButton"
+ACC_MobileOpenButton.Size = UDim2.fromOffset(58, 58)
+ACC_MobileOpenButton.Position = UDim2.new(1, -18, 1, -110)
+ACC_MobileOpenButton.AnchorPoint = Vector2.new(1, 1)
+ACC_MobileOpenButton.BackgroundColor3 = Color3.fromRGB(20, 28, 42)
+ACC_MobileOpenButton.BackgroundTransparency = 0.08
+ACC_MobileOpenButton.BorderSizePixel = 0
+ACC_MobileOpenButton.Text = "ACC"
+ACC_MobileOpenButton.TextColor3 = Color3.fromRGB(235, 242, 255)
+ACC_MobileOpenButton.Font = Enum.Font.GothamBold
+ACC_MobileOpenButton.TextSize = 15
+ACC_MobileOpenButton.AutoButtonColor = true
+ACC_MobileOpenButton.ZIndex = 1000
+ACC_MobileOpenButton.Parent = screenGui
+Instance.new("UICorner", ACC_MobileOpenButton).CornerRadius = UDim.new(1, 0)
+local accMobileOpenStroke = Instance.new("UIStroke", ACC_MobileOpenButton)
+accMobileOpenStroke.Color = Color3.fromRGB(115, 150, 205)
+accMobileOpenStroke.Transparency = 0.2
+accMobileOpenStroke.Thickness = 1.4
+ACC_MobileOpenButton.Visible = _G.ACC_IsMobileDevice == true and not mainFrame.Visible
+ACC_MobileOpenButton.MouseButton1Click:Connect(function()
+    if not mainFrame or not mainFrame.Parent then return end
+    mainFrame.Visible = true
+    screenGui.Enabled = true
+    ACC_ApplyResponsiveScale()
+    ACC_MobileOpenButton.Visible = false
+end)
+mainFrame:GetPropertyChangedSignal("Visible"):Connect(function()
+    if ACC_MobileOpenButton then
+        ACC_MobileOpenButton.Visible = ACC_DetectMobileDevice() and not mainFrame.Visible
+    end
+end)
+
 StatsService = game:GetService("Stats")
-paletteKey = Enum.KeyCode.K
+paletteKey = Enum.KeyCode.Comma
 paletteCapture = false
 
 local ACC_CURSOR_KEY_FILE = "ACC_CURSOR_UNLOCK_KEY_V1.txt"
@@ -7159,8 +7374,8 @@ AddLabel(tabMain, "Ananistan Command Center", false)
 AddLabel(tabMain, "Kontrol paneli • canlı oturum bilgileri • hızlı erişim", true)
 dashboardStats = AddLabel(tabMain, "Yükleniyor...", true)
 dashboardQuick = AddLabel(tabMain, "QUICK ACCESS", false)
--- Özellik: Komut Paletini Aç  [Ctrl + K]
-AddButton(tabMain, "Komut Paletini Aç  [Ctrl + K]", function()
+-- Özellik: Komut Paletini Aç  [END]
+AddButton(tabMain, "Komut Paletini Aç  [END]", function()
     if _G.ACC_OpenCommandPalette then _G.ACC_OpenCommandPalette() end
 end)
 -- Özellik: Tema Stüdyosuna Git
@@ -7218,6 +7433,7 @@ paletteSearch.ZIndex = 32
 Instance.new("UICorner", paletteSearch).CornerRadius = UDim.new(0, 9)
 paletteSearchPad = Instance.new("UIPadding", paletteSearch)
 paletteSearchPad.PaddingLeft = UDim.new(0, 12)
+ACC_ApplyResponsiveScale()
 paletteResults = Instance.new("ScrollingFrame", palette)
 paletteResults.Size = UDim2.new(1, -28, 1, -126)
 paletteResults.Position = UDim2.new(0, 14, 0, 116)
@@ -7348,7 +7564,7 @@ UIS.InputBegan:Connect(function(input, processed)
         palette.Visible = false; paletteShade.Visible = false
         return
     end
-    if input.KeyCode == paletteKey and (UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.RightControl)) then
+    if input.KeyCode == paletteKey then
         openPalette()
     end
 end)
@@ -7730,7 +7946,7 @@ end)
 
 -- Özellik: KEYBIND MANAGER
 AddLabel(tabSettings, "KEYBIND MANAGER", false)
-paletteKeyLabel = AddLabel(tabSettings, "Komut paleti: LeftControl + " .. paletteKey.Name, false)
+paletteKeyLabel = AddLabel(tabSettings, "Komut paleti: " .. paletteKey.Name, false)
 _G.ACC_PaletteKeyLabel = paletteKeyLabel
 -- Özellik: Komut paleti tuşunu değiştir
 AddButton(tabSettings, "Komut paleti tuşunu değiştir", function()
@@ -8549,13 +8765,13 @@ local ACC_UserDirectoryHint = AddLabel(
 local ACC_UserDirectorySearch = Instance.new("TextBox")
 ACC_UserDirectorySearch.Name = "UserDirectorySearch"
 ACC_UserDirectorySearch.Size = UDim2.new(1, -12, 0, 38)
-ACC_UserDirectorySearch.BackgroundColor3 = Color3.fromRGB(27, 30, 37)
+ACC_UserDirectorySearch.BackgroundColor3 = Color3.fromRGB(25, 25, 28)
 ACC_UserDirectorySearch.BorderSizePixel = 0
 ACC_UserDirectorySearch.ClearTextOnFocus = false
 ACC_UserDirectorySearch.PlaceholderText = "Kullanıcı adı, oyun adı veya UserId ara..."
 ACC_UserDirectorySearch.Text = ""
 ACC_UserDirectorySearch.TextColor3 = Color3.fromRGB(235, 238, 245)
-ACC_UserDirectorySearch.PlaceholderColor3 = Color3.fromRGB(135, 145, 160)
+ACC_UserDirectorySearch.PlaceholderColor3 = Color3.fromRGB(145, 145, 150)
 ACC_UserDirectorySearch.Font = Enum.Font.Gotham
 ACC_UserDirectorySearch.TextSize = 12
 ACC_UserDirectorySearch.TextXAlignment = Enum.TextXAlignment.Left
@@ -8572,7 +8788,7 @@ ACC_UserDirectoryStatus.Size = UDim2.new(1, -12, 0, 38)
 ACC_UserDirectoryStatus.BackgroundTransparency = 1
 ACC_UserDirectoryStatus.Font = Enum.Font.Gotham
 ACC_UserDirectoryStatus.Text = "Onay durumuna göre kullanıcı dizini etkinleştiriliyor..."
-ACC_UserDirectoryStatus.TextColor3 = Color3.fromRGB(175, 185, 205)
+ACC_UserDirectoryStatus.TextColor3 = Color3.fromRGB(185, 185, 190)
 ACC_UserDirectoryStatus.TextSize = 12
 ACC_UserDirectoryStatus.TextWrapped = true
 ACC_UserDirectoryStatus.LayoutOrder = 9998
@@ -11338,9 +11554,9 @@ AddButton(tabMain, "ACC Fling", runananistancommandcenterPew)
 -- Özellik: Infinite Yield
 AddButton(tabMain, "Infinite Yield", runInfiniteYield)
 -- Özellik: Aimbot
-AddButton(tabMain, "Aimbot", function() pcall(function() loadstring(game:HttpGet("https://pastebin.com/raw/WhJDjCag"))() end) end)
+AddButton(tabMain, "Aimbot", function() pcall(function() ACC_RunExternalSingleton("WhJDjCag", function() loadstring(game:HttpGet("https://pastebin.com/raw/WhJDjCag"))() end) end) end)
 -- Özellik: Remote spy
-AddButton(tabMain, "Remote spy", function() pcall(function() loadstring(game:HttpGet("https://raw.githubusercontent.com/InfernusScripts/Ketamine/refs/heads/main/Ketamine.lua"))() end) end)
+AddButton(tabMain, "Remote spy", function() pcall(function() ACC_RunExternalSingleton("Ketamine.lua", function() loadstring(game:HttpGet("https://raw.githubusercontent.com/InfernusScripts/Ketamine/refs/heads/main/Ketamine.lua"))() end) end) end)
 -- Özellik: Serverhop
 AddButton(tabMain, "Serverhop", function() serverHop(nil) end)
 -- Özellik: PlaceId kopyala
@@ -11490,14 +11706,18 @@ AddToggle(tabPlayer, "Paraşüt", parachuteEnabled, function(state)
 end)
 -- Özellik: Zarnovun scripti
 AddButton(tabPlayer, "Zarnovun scripti", function()
-    loadstring(game:HttpGet('https://pastebin.com/raw/3Rnd9rHf'))()
+    ACC_RunExternalSingleton("Zarnovun scripti", function()
+        ACC_RunExternalSingleton("3Rnd9rHf", function() loadstring(game:HttpGet('https://pastebin.com/raw/3Rnd9rHf'))() end)
+    end)
 end)
 -- Özellik: Yaw Fly
 AddButton(tabPlayer, "Yaw Fly", runFly)
 -- Özellik: Antigravity
 AddButton(tabPlayer, "Antigravity", function()
-    pcall(function()
-        loadstring(game:HttpGet("https://pastebin.com/raw/TPQRxApG"))()
+    ACC_RunExternalSingleton("Antigravity", function()
+        pcall(function()
+            ACC_RunExternalSingleton("TPQRxApG", function() loadstring(game:HttpGet("https://pastebin.com/raw/TPQRxApG"))() end)
+        end)
     end)
 end)
 -- Özellik: Hareket ayartaşağı
@@ -11793,13 +12013,13 @@ AddLabel(tabStudio, "Dex, Scene Creator ve Workspace Explorer bu bölümde topla
 -- Özellik: Dex Explorer
 AddButton(tabStudio, "Dex Explorer", function()
     pcall(function()
-        loadstring(game:HttpGet("https://raw.githubusercontent.com/infyiff/backup/main/dex.lua"))()
+        ACC_RunExternalSingleton("dex.lua", function() loadstring(game:HttpGet("https://raw.githubusercontent.com/infyiff/backup/main/dex.lua"))() end)
     end)
 end)
 -- Özellik: Scene Creator
 AddButton(tabStudio, "Scene Creator", function()
     pcall(function()
-        loadstring(game:HttpGet("https://pastebin.com/raw/5JQcNHYZ"))()
+        ACC_RunExternalSingleton("5JQcNHYZ", function() loadstring(game:HttpGet("https://pastebin.com/raw/5JQcNHYZ"))() end)
     end)
 end)
 
@@ -11809,23 +12029,23 @@ AddLabel(tabGames, "Oyunlar")
 AddLabel(tabGames, "Bir oyun seç; her satır kendi oyun scriptlerini açar.", true)
 -- Özellik: BRM5
 AddButton(tabGames, "BRM5", function()
-    pcall(function() loadstring(game:HttpGet("https://pastebin.com/raw/zfgWDHXC"))() end)
+    pcall(function() ACC_RunExternalSingleton("zfgWDHXC", function() loadstring(game:HttpGet("https://pastebin.com/raw/zfgWDHXC"))() end) end)
 end)
 -- Özellik: Evade
 AddButton(tabGames, "Evade", function()
-    pcall(function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Emerson2-creator/Scripts-Roblox/refs/heads/main/EvadeScript.lua"))() end)
+    pcall(function() ACC_RunExternalSingleton("EvadeScript.lua", function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Emerson2-creator/Scripts-Roblox/refs/heads/main/EvadeScript.lua"))() end) end)
 end)
 -- Özellik: Katil Porbo
 AddButton(tabGames, "Katil Porbo", function()
-    pcall(function() loadstring(game:HttpGet("https://pastebin.com/raw/vS3pSfXF", true))() end)
+    pcall(function() ACC_RunExternalSingleton("vS3pSfXF", function() loadstring(game:HttpGet("https://pastebin.com/raw/vS3pSfXF", true))() end) end)
 end)
 -- Özellik: Animal Hospital
 AddButton(tabGames, "Animal Hospital", function()
-    pcall(function() loadstring(game:HttpGet("https://gist.githubusercontent.com/NoxScriptsZeN/92555dca436989a077ed25b172d4bc78/raw"))() end)
+    pcall(function() ACC_RunExternalSingleton("raw", function() loadstring(game:HttpGet("https://gist.githubusercontent.com/NoxScriptsZeN/92555dca436989a077ed25b172d4bc78/raw"))() end) end)
 end)
 -- Özellik: Evil Morty Sex
 AddButton(tabGames, "Evil Morty Sex", function()
-    pcall(function() loadstring(game:HttpGet("https://pastebin.com/raw/6GH3j1Vj"))() end)
+    pcall(function() ACC_RunExternalSingleton("6GH3j1Vj", function() loadstring(game:HttpGet("https://pastebin.com/raw/6GH3j1Vj"))() end) end)
 end)
 
 do
@@ -11864,60 +12084,60 @@ games = {
 
     {"Ftap", "Sandbox", function()
         pcall(function()
-            loadstring(game:HttpGet("https://pastebin.com/raw/JBT1fMAu"))()
+            ACC_RunExternalSingleton("JBT1fMAu", function() loadstring(game:HttpGet("https://pastebin.com/raw/JBT1fMAu"))() end)
         end)
     end},
         {"Ftap I Araç", "Sandbox", function()
         pcall(function()
-            loadstring(game:HttpGet("https://pastebin.com/raw/6TvSmXBy"))()
+            ACC_RunExternalSingleton("6TvSmXBy", function() loadstring(game:HttpGet("https://pastebin.com/raw/6TvSmXBy"))() end)
         end)
     end},
 
     {"Ftap I Füze", "Sandbox", function()
         pcall(function()
-            loadstring(game:HttpGet("https://pastebin.com/raw/MkxjDhL3"))()
+            ACC_RunExternalSingleton("MkxjDhL3", function() loadstring(game:HttpGet("https://pastebin.com/raw/MkxjDhL3"))() end)
         end)
     end},
 
     {"Ftap I Eşya", "Sandbox", function()
         pcall(function()
-            loadstring(game:HttpGet("https://pastebin.com/raw/nnwZSezd"))()
+            ACC_RunExternalSingleton("nnwZSezd", function() loadstring(game:HttpGet("https://pastebin.com/raw/nnwZSezd"))() end)
         end)
     end},
 
     {"Ftap I Roket", "Sandbox", function()
         pcall(function()
-            loadstring(game:HttpGet("https://pastebin.com/raw/JfuiC4za"))()
+            ACC_RunExternalSingleton("JfuiC4za", function() loadstring(game:HttpGet("https://pastebin.com/raw/JfuiC4za"))() end)
         end)
     end},
 
     {"Blackhawk Rescue Mission 5", "FPS", function()
         pcall(function()
-            loadstring(game:HttpGet("https://pastebin.com/raw/zfgWDHXC"))()
+            ACC_RunExternalSingleton("zfgWDHXC", function() loadstring(game:HttpGet("https://pastebin.com/raw/zfgWDHXC"))() end)
         end)
     end},
 
     {"Evade", "Survival", function()
         pcall(function()
-            loadstring(game:HttpGet("https://raw.githubusercontent.com/Emerson2-creator/Scripts-Roblox/refs/heads/main/EvadeScript.lua"))()
+            ACC_RunExternalSingleton("EvadeScript.lua", function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Emerson2-creator/Scripts-Roblox/refs/heads/main/EvadeScript.lua"))() end)
         end)
     end},
 
     {"Katil Porbo", "Survival", function()
         pcall(function()
-            loadstring(game:HttpGet("https://pastebin.com/raw/vS3pSfXF", true))()
+            ACC_RunExternalSingleton("vS3pSfXF", function() loadstring(game:HttpGet("https://pastebin.com/raw/vS3pSfXF", true))() end)
         end)
     end},
 
     {"Animal Hospital", "Horror", function()
         pcall(function()
-            loadstring(game:HttpGet("https://gist.githubusercontent.com/NoxScriptsZeN/92555dca436989a077ed25b172d4bc78/raw"))()
+            ACC_RunExternalSingleton("raw", function() loadstring(game:HttpGet("https://gist.githubusercontent.com/NoxScriptsZeN/92555dca436989a077ed25b172d4bc78/raw"))() end)
         end)
     end},
 
     {"Evil Morty", "OTHER", function()
         pcall(function()
-            loadstring(game:HttpGet("https://pastebin.com/raw/6GH3j1Vj"))()
+            ACC_RunExternalSingleton("6GH3j1Vj", function() loadstring(game:HttpGet("https://pastebin.com/raw/6GH3j1Vj"))() end)
         end)
     end},
 
@@ -11953,25 +12173,25 @@ do
     -- Özellik: FTAP
     AddButton(tabScripts, "FTAP", function()
         pcall(function()
-            loadstring(game:HttpGet("https://pastebin.com/raw/JBT1fMAu"))()
+            ACC_RunExternalSingleton("JBT1fMAu", function() loadstring(game:HttpGet("https://pastebin.com/raw/JBT1fMAu"))() end)
         end)
     end)
     -- Özellik: Bodycam
     AddButton(tabScripts, "Bodycam", function()
         pcall(function()
-            loadstring(game:HttpGet("https://pastebin.com/raw/HSQ9dyXt"))()
+            ACC_RunExternalSingleton("HSQ9dyXt", function() loadstring(game:HttpGet("https://pastebin.com/raw/HSQ9dyXt"))() end)
         end)
     end)
     -- Özellik: Telekinesis
     AddButton(tabScripts, "Telekinesis", function()
         pcall(function()
-            loadstring(game:HttpGet("https://pastebin.com/raw/QAsFzqSh"))()
+            ACC_RunExternalSingleton("QAsFzqSh", function() loadstring(game:HttpGet("https://pastebin.com/raw/QAsFzqSh"))() end)
         end)
     end)
         -- Özellik: Emote
         AddButton(tabScripts, "Emote", function()
         pcall(function()
-            loadstring(game:HttpGet("https://scriptblox.com/raw/Universal-Script-7yd7-I-Emote-Script-48024"))()
+            ACC_RunExternalSingleton("Universal-Script-7yd7-I-Emote-Script-48024", function() loadstring(game:HttpGet("https://scriptblox.com/raw/Universal-Script-7yd7-I-Emote-Script-48024"))() end)
         end)
     end)
     -- Özellik: Kendi Scriptini Kaydet / Çalıştır
@@ -12048,7 +12268,11 @@ do
             loadBtn.MouseButton1Click:Connect(function()
                 pcall(function()
                     if data.Source then
-                        loadstring(data.Source)()
+                        ACC_RunExternalSingleton("SavedSlot/" .. tostring(slotName), function()
+                            local fn = loadstring(data.Source)
+                            assert(fn, "Kayıtlı script derlenemedi")
+                            fn()
+                        end)
                     end
                 end)
             end)
@@ -12131,7 +12355,11 @@ do
         local code = customScriptCodeBox.Text
         if code == "" then return end
         pcall(function()
-            loadstring(code)()
+            ACC_RunExternalSingleton("Custom/" .. tostring(customScriptNameBox.Text or "Script"), function()
+                local fn = loadstring(code)
+                assert(fn, "Script derlenemedi")
+                fn()
+            end)
         end)
     end)
     -- Özellik: Kayıtlı Script Slotları
@@ -12214,7 +12442,7 @@ function rebuildLibrary()
     clearGrid()
     makeScriptCard("Bodycam", "loadstring(game:HttpGet(\"https://pastebin.com/raw/HSQ9dyXt\"))()", true)
     makeScriptCard("Telekinesis", "loadstring(game:HttpGet(\"https://pastebin.com/raw/QAsFzqSh\"))()", true)
-        makeScriptCard("Emote", " loadstring(game:HttpGet(\"https://scriptblox.com/raw/Universal-Script-7yd7-I-Emote-Script-48024\"))()", true)
+    makeScriptCard("Emote", " loadstring(game:HttpGet(\"https://scriptblox.com/raw/Universal-Script-7yd7-I-Emote-Script-48024\"))()", true)
     for name, data in pairs(_ACCLibrary.libraryData) do makeScriptCard(name, data.Source or "", false) end
     local count = 0; for _ in pairs(_ACCLibrary.libraryData) do count = count + 1 end
     _ACCLibrary.libraryStatus.Text = count > 0 and (count .. " KAYITLI SCRIPT") or "KAYITLI SCRIPT YOK"
@@ -12226,7 +12454,7 @@ _ACCLibrary.saveLibBtn.MouseButton1Click:Connect(function()
     if _ACCLibrary.editingLibraryName and _ACCLibrary.editingLibraryName ~= name then _ACCLibrary.libraryData[_ACCLibrary.editingLibraryName] = nil end
     _ACCLibrary.libraryData[name] = {Source = code}; _ACCLibrary.editingLibraryName = name; saveLibraryData(); rebuildLibrary()
 end)
-_ACCLibrary.runLibBtn.MouseButton1Click:Connect(function() if _ACCLibrary.codeInput.Text ~= "" then pcall(function() loadstring(_ACCLibrary.codeInput.Text)() end) end end)
+_ACCLibrary.runLibBtn.MouseButton1Click:Connect(function() if _ACCLibrary.codeInput.Text ~= "" then local key = tostring(_ACCLibrary.nameInput.Text or "Custom Script"); ACC_RunExternalSingleton("Library/" .. key, function() local fn = loadstring(_ACCLibrary.codeInput.Text); assert(fn, "Script derlenemedi"); fn() end) end end)
 _ACCLibrary.copyLibBtn.MouseButton1Click:Connect(function() pcall(function() if setclipboard then setclipboard(_ACCLibrary.codeInput.Text) end end) end)
 _ACCLibrary.deleteLibBtn.MouseButton1Click:Connect(function() if _ACCLibrary.editingLibraryName then _ACCLibrary.libraryData[_ACCLibrary.editingLibraryName] = nil; _ACCLibrary.editingLibraryName = nil; _ACCLibrary.nameInput.Text = ""; _ACCLibrary.codeInput.Text = ""; saveLibraryData(); rebuildLibrary() end end)
 rebuildLibrary()
@@ -14404,6 +14632,7 @@ task.spawn(function()
         pcall(function() accLog("Intro atlandı: " .. tostring(introErr), "warning") end)
         pcall(function() if mainFrame and mainFrame.Parent then mainFrame.Visible = true end end)
     end
+    task.wait(0.08)
 end)
 
 accAmbientMotionAlive = true
@@ -14572,8 +14801,11 @@ _G.AnanistanInsert = UIS.InputBegan:Connect(function(input, gameProcessed)
             if shouldOpen then
                 screenGui.Enabled = true
                 mainFrame.Visible = true
+                ACC_ApplyResponsiveScale()
+                local mobileNow = ACC_DetectMobileDevice()
+                local openPosition = mobileNow and UDim2.fromScale(0.5, 0.5) or UDim2.new(0.5, -510, 0.5, -340)
                 mainFrame.BackgroundTransparency = 1
-                menuScale.Scale = menuUserScale * 0.86
+                menuScale.Scale = mobileNow and 0.94 or (menuUserScale * 0.86)
                 topbar.BackgroundTransparency = 1
                 glassSheen.BackgroundTransparency = 1
                 glassRim.Transparency = 1
@@ -14583,17 +14815,17 @@ _G.AnanistanInsert = UIS.InputBegan:Connect(function(input, gameProcessed)
                 if glassFrost then glassFrost.BackgroundTransparency = 1 end
                 if glassSpecular then glassSpecular.BackgroundTransparency = 1 end
                 if glassChip then glassChip.BackgroundTransparency = 1 end
-                mainFrame.Position = UDim2.new(0.5, -510, 0.5, -340)
+                mainFrame.Position = openPosition
                 if blurEffect then
                     pcall(function()
                         blurEffect.Size = 0
                     end)
                 end
                 smoothTween(mainFrame, {
-                    Position = UDim2.new(0.5, -510, 0.5, -340),
+                    Position = openPosition,
                     BackgroundTransparency = 0.015
                 }, 0.38)
-                smoothTween(menuScale, {Scale = menuUserScale}, 0.44)
+                smoothTween(menuScale, {Scale = mobileNow and 1 or menuUserScale}, 0.44)
                 smoothTween(topbar, {BackgroundTransparency = 0.02}, 0.3)
                 smoothTween(glassSheen, {BackgroundTransparency = 0.965}, 0.5)
                 smoothTween(glassRim, {Transparency = 0.76}, 0.5)
@@ -15384,260 +15616,667 @@ task.spawn(function()
     print("[ACC HUB] Succesfully Loaded")
 end)
 
--- =========================================================
--- ACC HUB RESPONSIVE / MOBILE FRIENDLY LAYOUT
--- Mobil cihazlarda yatay gezinme ve dokunmatik kontrol.
--- Masaüstünde bu bölüm hiçbir mobil kontrolü göstermez.
--- =========================================================
-task.spawn(function()
-    local ACC_MobileUIS = game:GetService("UserInputService")
-    local ACC_MobileCamera = workspace.CurrentCamera
 
-    local function ACC_IsCompactTouchDevice()
-        local camera = workspace.CurrentCamera
-        local viewport = camera and camera.ViewportSize or Vector2.new(1920, 1080)
-        return ACC_MobileUIS.TouchEnabled and not ACC_MobileUIS.KeyboardEnabled
-    end
-
-    local ACC_MobileMode = ACC_IsCompactTouchDevice()
-    local ACC_OriginalLayout = {
-        MainSize = UDim2.new(0, 1020, 0, 680),
-        MainPosition = UDim2.new(0.5, -510, 0.5, -340),
-        MainAnchor = Vector2.new(0, 0),
-        TopbarSize = UDim2.new(1, 0, 0, 72),
-        TabNavSize = UDim2.new(0, 172, 1, -114),
-        TabNavPosition = UDim2.new(0, 14, 0, 76),
-        ContentSize = UDim2.new(1, -(172 + 46), 1, -126),
-        ContentPosition = UDim2.new(0, 172 + 32, 0, 88),
-        BottomVisible = true,
+----------------------------------------------------------------
+-- ACC GRAPHITE REDESIGN + CHAT COMMAND BAR + CTRL/R REJOIN
+-- Visual-only skinning: existing tabs and feature callbacks remain.
+----------------------------------------------------------------
+do
+    local ACC_GRAPHITE = {
+        Main = Color3.fromRGB(15, 15, 16),
+        Panel = Color3.fromRGB(22, 22, 24),
+        Raised = Color3.fromRGB(31, 31, 34),
+        Hover = Color3.fromRGB(42, 42, 45),
+        Line = Color3.fromRGB(66, 66, 70),
+        Text = Color3.fromRGB(240, 240, 242),
+        Muted = Color3.fromRGB(164, 164, 169),
+        Soft = Color3.fromRGB(112, 112, 118)
     }
 
-    local ACC_MobileToggle = Instance.new("TextButton")
-    ACC_MobileToggle.Name = "ACC_MobileOpenButton"
-    ACC_MobileToggle.Size = UDim2.fromOffset(54, 54)
-    ACC_MobileToggle.Position = UDim2.new(1, -68, 1, -88)
-    ACC_MobileToggle.AnchorPoint = Vector2.new(0, 0)
-    ACC_MobileToggle.BackgroundColor3 = Color3.fromRGB(20, 30, 46)
-    ACC_MobileToggle.Text = "ACC"
-    ACC_MobileToggle.TextColor3 = Color3.fromRGB(245, 248, 255)
-    ACC_MobileToggle.TextSize = 14
-    ACC_MobileToggle.Font = Enum.Font.GothamBlack
-    ACC_MobileToggle.AutoButtonColor = true
-    ACC_MobileToggle.Visible = false
-    ACC_MobileToggle.ZIndex = 100
-    ACC_MobileToggle.Parent = screenGui
-    Instance.new("UICorner", ACC_MobileToggle).CornerRadius = UDim.new(1, 0)
-    local ACC_MobileToggleStroke = Instance.new("UIStroke")
-    ACC_MobileToggleStroke.Color = Color3.fromRGB(135, 170, 220)
-    ACC_MobileToggleStroke.Transparency = 0.25
-    ACC_MobileToggleStroke.Thickness = 1.5
-    ACC_MobileToggleStroke.Parent = ACC_MobileToggle
-
-    local ACC_MobileNavLayout = tabNav:FindFirstChildOfClass("UIListLayout")
-    local ACC_MobileOriginalPadding = ACC_MobileNavLayout and ACC_MobileNavLayout.Padding or UDim.new(0, 0)
-
-    local function ACC_ApplyMobileLayout()
-        if not (screenGui and screenGui.Parent and mainFrame and mainFrame.Parent) then return end
-
-        local camera = workspace.CurrentCamera
-        if not camera then return end
-        local viewport = camera.ViewportSize
-        local mobileNow = ACC_MobileUIS.TouchEnabled and not ACC_MobileUIS.KeyboardEnabled
-
-        if mobileNow then
-            ACC_MobileMode = true
-            local width = math.max(280, math.min(viewport.X - 16, 620))
-            local height = math.max(360, math.min(viewport.Y - 24, 820))
-
-            mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-            mainFrame.Size = UDim2.fromOffset(width, height)
-            mainFrame.Position = UDim2.fromScale(0.5, 0.5)
-            mainFrame.ClipsDescendants = true
-            menuScale.Scale = 1
-
-            topbar.Size = UDim2.new(1, 0, 0, 58)
-            title.Position = UDim2.fromOffset(15, 0)
-            title.Size = UDim2.new(1, -82, 1, 0)
-            title.TextSize = viewport.X < 380 and 13 or 15
-            title.TextTruncate = Enum.TextTruncate.AtEnd
-            headerSub.Visible = false
-            sessionBadge.Visible = false
-            buildTag.Visible = false
-            headerAccent.Visible = false
-            headerDivider.Position = UDim2.new(0, 0, 0, 58)
-
-            closeBtn.Size = UDim2.fromOffset(42, 42)
-            closeBtn.Position = UDim2.new(1, -50, 0, 8)
-            if accCloseMark then
-                accCloseMark.Size = UDim2.fromOffset(34, 34)
-            end
-            paletteTopButton.Visible = false
-            resizeGrip.Visible = false
-
-            tabNav.Position = UDim2.fromOffset(8, 66)
-            tabNav.Size = UDim2.new(1, -16, 0, 52)
-            tabNav.ScrollingDirection = Enum.ScrollingDirection.X
-            tabNav.ScrollBarThickness = 2
-            tabNav.ScrollBarImageTransparency = 0.35
-            tabNav.AutomaticCanvasSize = Enum.AutomaticSize.X
-            tabNav.CanvasSize = UDim2.new(0, 0, 0, 0)
-            tabNav.ClipsDescendants = true
-
-            if ACC_MobileNavLayout then
-                ACC_MobileNavLayout.FillDirection = Enum.FillDirection.Horizontal
-                ACC_MobileNavLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
-                ACC_MobileNavLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-                ACC_MobileNavLayout.Padding = UDim.new(0, 7)
-            end
-
-            if navCaption then navCaption.Visible = false end
-            for _, tabData in ipairs(registry.TabBtns or {}) do
-                local button = tabData.Btn
-                if button and button.Parent == tabNav then
-                    button.Size = UDim2.fromOffset(132, 42)
-                    button.LayoutOrder = button.LayoutOrder
-                    if tabData.Label then
-                        tabData.Label.Position = UDim2.new(0, 36, 0, 0)
-                        tabData.Label.Size = UDim2.new(1, -43, 1, 0)
-                        tabData.Label.TextSize = 11
-                        tabData.Label.TextXAlignment = Enum.TextXAlignment.Left
-                    end
-                    if tabData.MoveUpButton then tabData.MoveUpButton.Visible = false end
-                    if tabData.MoveDownButton then tabData.MoveDownButton.Visible = false end
-                end
-            end
-
-            local navHeight = 126
-            contentArea.Position = UDim2.new(0, 8, 0, navHeight)
-            contentArea.Size = UDim2.new(1, -16, 1, -(navHeight + 12))
-            bottomBar.Visible = false
-            sideOverlay.Visible = false
-            ACC_MobileToggle.Visible = not mainFrame.Visible
-        else
-            ACC_MobileMode = false
-            ACC_MobileToggle.Visible = false
-
-            mainFrame.AnchorPoint = ACC_OriginalLayout.MainAnchor
-            mainFrame.Size = ACC_OriginalLayout.MainSize
-            mainFrame.Position = ACC_OriginalLayout.MainPosition
-            menuScale.Scale = menuUserScale
-
-            topbar.Size = ACC_OriginalLayout.TopbarSize
-            title.Position = UDim2.fromOffset(20, 10)
-            title.Size = UDim2.new(1, -470, 0, 29)
-            title.TextSize = 18
-            headerSub.Visible = true
-            sessionBadge.Visible = true
-            buildTag.Visible = true
-            headerAccent.Visible = true
-            headerDivider.Position = UDim2.new(0, 0, 0, 71)
-
-            closeBtn.Size = UDim2.fromOffset(54, 48)
-            closeBtn.Position = UDim2.new(1, -64, 0, 12)
-            if accCloseMark then
-                accCloseMark.Size = UDim2.fromOffset(42, 42)
-            end
-            paletteTopButton.Visible = true
-            resizeGrip.Visible = true
-
-            tabNav.Position = ACC_OriginalLayout.TabNavPosition
-            tabNav.Size = ACC_OriginalLayout.TabNavSize
-            tabNav.ScrollingDirection = Enum.ScrollingDirection.Y
-            tabNav.ScrollBarThickness = 3
-            tabNav.AutomaticCanvasSize = Enum.AutomaticSize.Y
-            tabNav.CanvasSize = UDim2.new(0, 0, 0, 0)
-
-            if ACC_MobileNavLayout then
-                ACC_MobileNavLayout.FillDirection = Enum.FillDirection.Vertical
-                ACC_MobileNavLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
-                ACC_MobileNavLayout.VerticalAlignment = Enum.VerticalAlignment.Top
-                ACC_MobileNavLayout.Padding = ACC_MobileOriginalPadding
-            end
-
-            if navCaption then navCaption.Visible = true end
-            for _, tabData in ipairs(registry.TabBtns or {}) do
-                local button = tabData.Btn
-                if button and button.Parent == tabNav then
-                    button.Size = UDim2.new(1, 0, 0, 42)
-                    if tabData.Label then
-                        tabData.Label.Position = UDim2.new(0, 38, 0, 0)
-                        tabData.Label.Size = UDim2.new(1, -72, 1, 0)
-                        tabData.Label.TextSize = (tabData.Name == "Kullanıcılar") and 11 or 14
-                    end
-                    if tabData.MoveUpButton then tabData.MoveUpButton.Visible = true end
-                    if tabData.MoveDownButton then tabData.MoveDownButton.Visible = true end
-                end
-            end
-
-            contentArea.Position = ACC_OriginalLayout.ContentPosition
-            contentArea.Size = ACC_OriginalLayout.ContentSize
-            bottomBar.Visible = ACC_OriginalLayout.BottomVisible
-            sideOverlay.Visible = true
-        end
-
-        if activeTab and activeTab.Frame then
-            activeTab.Frame.Size = UDim2.new(1, 0, 1, 0)
-        end
-        updateBlur()
+    local function gray(c)
+        local v = math.floor((c.R * 0.299 + c.G * 0.587 + c.B * 0.114) * 255 + 0.5)
+        return Color3.fromRGB(v, v, v)
     end
 
-    ACC_MobileToggle.Activated:Connect(function()
-        if not ACC_MobileMode then return end
-        screenGui.Enabled = true
-        mainFrame.Visible = true
-        mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-        mainFrame.Position = UDim2.fromScale(0.5, 0.5)
-        mainFrame.BackgroundTransparency = 0.015
-        menuScale.Scale = 1
-        ACC_MobileToggle.Visible = false
-        updateBlur()
-    end)
+    -- Force every selectable theme (including saved/custom themes) to the
+    -- same graphite palette, so a later theme change cannot reintroduce blue.
+    for _, cfg in pairs(themeData or {}) do
+        if type(cfg) == "table" then
+            cfg.MainBG = ACC_GRAPHITE.Main
+            cfg.TopbarBG = ACC_GRAPHITE.Panel
+            cfg.ButtonBG = ACC_GRAPHITE.Raised
+            cfg.UnselectedTabBtn = ACC_GRAPHITE.Panel
+            cfg.Accent = ACC_GRAPHITE.Text
+            cfg.Text = ACC_GRAPHITE.Text
+            cfg.MainTrans = 0
+            cfg.TopbarTrans = 0
+            cfg.ButtonTrans = 0
+            cfg.BGImage = ""
+            cfg.BGImageTrans = 1
+        end
+    end
 
-    closeBtn.Activated:Connect(function()
-        if ACC_MobileMode then
-            task.delay(0.42, function()
-                if ACC_MobileMode and screenGui and screenGui.Parent and not mainFrame.Visible then
-                    ACC_MobileToggle.Visible = true
+    -- Keep theme switching functional, but always use the graphite palette.
+    local ACC_OriginalApplyTheme = applyTheme
+    applyTheme = function(themeName)
+        local cfg = themeData and themeData[themeName]
+        if cfg then
+            cfg.MainBG = ACC_GRAPHITE.Main
+            cfg.TopbarBG = ACC_GRAPHITE.Panel
+            cfg.ButtonBG = ACC_GRAPHITE.Raised
+            cfg.UnselectedTabBtn = ACC_GRAPHITE.Panel
+            cfg.Accent = ACC_GRAPHITE.Text
+            cfg.Text = ACC_GRAPHITE.Text
+            cfg.MainTrans = 0
+            cfg.TopbarTrans = 0
+            cfg.ButtonTrans = 0
+            cfg.BGImage = ""
+            cfg.BGImageTrans = 1
+        end
+        return ACC_OriginalApplyTheme(themeName)
+    end
+
+    pcall(function() applyTheme("ϟϟ Theme") end)
+
+    -- New graphite shell: consistent surfaces, clean dividers, no blue tint.
+    if mainFrame and mainFrame.Parent then
+        mainFrame.BackgroundColor3 = ACC_GRAPHITE.Main
+        mainFrame.BackgroundTransparency = 0
+        mainFrame.BorderSizePixel = 0
+        mainFrame.ClipsDescendants = true
+        if corner then corner.CornerRadius = UDim.new(0, 17) end
+        if silverStroke then
+            silverStroke.Color = ACC_GRAPHITE.Line
+            silverStroke.Transparency = 0.12
+            silverStroke.Thickness = 1.25
+        end
+        if glassRim then
+            glassRim.Color = ACC_GRAPHITE.Line
+            glassRim.Transparency = 0.35
+        end
+        if ambientLayer then ambientLayer.Visible = false end
+        if bgImageLabel then
+            bgImageLabel.Image = ""
+            bgImageLabel.ImageTransparency = 1
+        end
+        if blurOverlay then
+            blurOverlay.BackgroundColor3 = ACC_GRAPHITE.Main
+            blurOverlay.BackgroundTransparency = 1
+        end
+        if topbar then
+            topbar.BackgroundColor3 = ACC_GRAPHITE.Panel
+            topbar.BackgroundTransparency = 0
+            topbar.Size = UDim2.new(1, 0, 0, 76)
+        end
+        if title then
+            title.TextColor3 = ACC_GRAPHITE.Text
+            title.Font = Enum.Font.GothamBold
+            title.TextSize = 18
+        end
+        if headerSub then headerSub.TextColor3 = ACC_GRAPHITE.Muted end
+        if headerAccent then headerAccent.BackgroundColor3 = ACC_GRAPHITE.Text end
+        if tabNav then
+            tabNav.BackgroundColor3 = ACC_GRAPHITE.Panel
+            tabNav.BackgroundTransparency = 0
+            tabNav.ScrollBarImageColor3 = ACC_GRAPHITE.Soft
+        end
+        if sideStroke then
+            sideStroke.Color = ACC_GRAPHITE.Line
+            sideStroke.Transparency = 0.25
+        end
+        if bottomBar then
+            bottomBar.BackgroundColor3 = ACC_GRAPHITE.Panel
+            bottomBar.BackgroundTransparency = 0
+        end
+    end
+
+    local function restyleAccObject(obj)
+        if not obj or not obj.Parent then return end
+        if obj:IsA("UIStroke") then
+            obj.Color = gray(obj.Color)
+            if obj.Name == "ACC_GlassRim" or obj.Name == "SilverOutline" then
+                obj.Color = ACC_GRAPHITE.Line
+                obj.Transparency = 0.3
+            end
+        elseif obj:IsA("UIGradient") then
+            local points = {}
+            for _, point in ipairs(obj.Color.Keypoints) do
+                table.insert(points, ColorSequenceKeypoint.new(point.Time, gray(point.Value)))
+            end
+            obj.Color = ColorSequence.new(points)
+        elseif obj:IsA("GuiObject") then
+            -- Do not alter transparency, geometry, visibility, icons or images.
+            if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+                obj.TextColor3 = gray(obj.TextColor3)
+                obj.TextStrokeColor3 = gray(obj.TextStrokeColor3)
+            end
+            if obj:IsA("ImageLabel") or obj:IsA("ImageButton") then
+                obj.ImageColor3 = gray(obj.ImageColor3)
+            end
+            if obj.BackgroundTransparency < 1 then
+                obj.BackgroundColor3 = gray(obj.BackgroundColor3)
+            end
+        end
+    end
+
+    if screenGui then
+        for _, obj in ipairs(screenGui:GetDescendants()) do
+            restyleAccObject(obj)
+        end
+        -- Style dynamically-created player cards and controls too.
+        screenGui.DescendantAdded:Connect(function(obj)
+            task.defer(function()
+                if screenGui and screenGui.Parent then
+                    restyleAccObject(obj)
                 end
+            end)
+        end)
+    end
+
+    -- Refined surfaces and padding for the existing sidebar and tab controls.
+    if tabNav then
+        tabNav.BackgroundColor3 = ACC_GRAPHITE.Panel
+        tabNav.BackgroundTransparency = 0
+        tabNav.ScrollBarThickness = 2
+    end
+    for _, item in ipairs(registry.TabBtns or {}) do
+        local btn = item.Btn
+        if btn and btn.Parent then
+            btn.BackgroundColor3 = ACC_GRAPHITE.Raised
+            btn.BackgroundTransparency = 0
+            btn.AutoButtonColor = false
+            local stroke = btn:FindFirstChildOfClass("UIStroke")
+            if stroke then
+                stroke.Color = ACC_GRAPHITE.Line
+                stroke.Transparency = 0.55
+                stroke.Thickness = 1
+            end
+        end
+    end
+
+    ----------------------------------------------------------------
+    -- Ctrl + R: rejoin the current Roblox server.
+    ----------------------------------------------------------------
+    local ACC_RejoinBusy = false
+    UIS.InputBegan:Connect(function(input)
+        if input.KeyCode == Enum.KeyCode.R
+            and (UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.RightControl))
+            and not UIS:GetFocusedTextBox()
+            and not ACC_RejoinBusy then
+            ACC_RejoinBusy = true
+            notify("ACC HUB", "Mevcut sunucuya yeniden bağlanılıyor...")
+            task.spawn(function()
+                local ok = pcall(function()
+                    game:GetService("TeleportService"):TeleportToPlaceInstance(
+                        game.PlaceId, game.JobId, player
+                    )
+                end)
+                if not ok then
+                    pcall(function()
+                        game:GetService("TeleportService"):Teleport(game.PlaceId, player)
+                    end)
+                end
+                task.wait(5)
+                ACC_RejoinBusy = false
             end)
         end
     end)
 
-    local ACC_ViewportConnection
-    local function ACC_BindCamera()
-        if ACC_ViewportConnection then
-            ACC_ViewportConnection:Disconnect()
-            ACC_ViewportConnection = nil
+    ----------------------------------------------------------------
+    -- ACC command palette: independent left-side toggle, never tied to chat.
+    ----------------------------------------------------------------
+    local ACC_CommandGui = Instance.new("ScreenGui")
+    ACC_CommandGui.Name = "ACC_ChatCommandBar"
+    ACC_CommandGui.ResetOnSpawn = false
+    ACC_CommandGui.IgnoreGuiInset = true
+    ACC_CommandGui.DisplayOrder = 100000
+    ACC_CommandGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    ACC_CommandGui.Parent = screenGui and screenGui.Parent or player:WaitForChild("PlayerGui")
+
+    local commandFrame = Instance.new("Frame")
+    commandFrame.Name = "CommandFrame"
+    commandFrame.AnchorPoint = Vector2.new(0, 0.5)
+    commandFrame.Size = UDim2.fromOffset(390, 50)
+    commandFrame.Position = UDim2.new(0, 18, 0.5, 0)
+    commandFrame.BackgroundColor3 = ACC_GRAPHITE.Panel
+    commandFrame.BackgroundTransparency = 0.025
+    commandFrame.BorderSizePixel = 0
+    commandFrame.Visible = false
+    commandFrame.ZIndex = 20
+    commandFrame.Parent = ACC_CommandGui
+    Instance.new("UICorner", commandFrame).CornerRadius = UDim.new(0, 13)
+
+    local commandStroke = Instance.new("UIStroke")
+    commandStroke.Color = ACC_GRAPHITE.Line
+    commandStroke.Transparency = 0.08
+    commandStroke.Thickness = 1.25
+    commandStroke.Parent = commandFrame
+
+    local commandGradient = Instance.new("UIGradient")
+    commandGradient.Rotation = 0
+    commandGradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, ACC_GRAPHITE.Panel),
+        ColorSequenceKeypoint.new(1, ACC_GRAPHITE.Main)
+    })
+    commandGradient.Parent = commandFrame
+
+    local commandAccent = Instance.new("Frame")
+    commandAccent.Size = UDim2.new(0, 3, 1, -16)
+    commandAccent.Position = UDim2.fromOffset(0, 8)
+    commandAccent.BackgroundColor3 = ACC_GRAPHITE.Text
+    commandAccent.BorderSizePixel = 0
+    commandAccent.ZIndex = 21
+    commandAccent.Parent = commandFrame
+    Instance.new("UICorner", commandAccent).CornerRadius = UDim.new(1, 0)
+
+    local commandTag = Instance.new("TextLabel")
+    commandTag.BackgroundTransparency = 1
+    commandTag.Position = UDim2.fromOffset(14, 5)
+    commandTag.Size = UDim2.fromOffset(54, 16)
+    commandTag.Font = Enum.Font.GothamBold
+    commandTag.Text = "ACC  /"
+    commandTag.TextColor3 = ACC_GRAPHITE.Text
+    commandTag.TextSize = 10
+    commandTag.TextXAlignment = Enum.TextXAlignment.Left
+    commandTag.ZIndex = 21
+    commandTag.Parent = commandFrame
+
+    local commandHint = Instance.new("TextLabel")
+    commandHint.BackgroundTransparency = 1
+    commandHint.Position = UDim2.fromOffset(14, 24)
+    commandHint.Size = UDim2.fromOffset(54, 14)
+    commandHint.Font = Enum.Font.Gotham
+    commandHint.Text = "COMMAND"
+    commandHint.TextColor3 = ACC_GRAPHITE.Muted
+    commandHint.TextSize = 8
+    commandHint.TextXAlignment = Enum.TextXAlignment.Left
+    commandHint.ZIndex = 21
+    commandHint.Parent = commandFrame
+
+    local commandDivider = Instance.new("Frame")
+    commandDivider.Size = UDim2.new(0, 1, 0, 28)
+    commandDivider.Position = UDim2.fromOffset(76, 11)
+    commandDivider.BackgroundColor3 = ACC_GRAPHITE.Line
+    commandDivider.BorderSizePixel = 0
+    commandDivider.ZIndex = 21
+    commandDivider.Parent = commandFrame
+
+    local commandBox = Instance.new("TextBox")
+    commandBox.Name = "ACC_CommandInput"
+    commandBox.BackgroundTransparency = 1
+    commandBox.Position = UDim2.fromOffset(88, 0)
+    commandBox.Size = UDim2.new(1, -102, 1, 0)
+    commandBox.ClearTextOnFocus = false
+    commandBox.Font = Enum.Font.GothamMedium
+    commandBox.PlaceholderText = "Komut yaz...  örn: view oyuncu"
+    commandBox.PlaceholderColor3 = ACC_GRAPHITE.Soft
+    commandBox.Text = ""
+    commandBox.TextColor3 = ACC_GRAPHITE.Text
+    commandBox.TextSize = 12
+    commandBox.TextXAlignment = Enum.TextXAlignment.Left
+    commandBox.ZIndex = 21
+    commandBox.Parent = commandFrame
+
+    local commandShadow = Instance.new("Frame")
+    commandShadow.Name = "CommandShadow"
+    commandShadow.AnchorPoint = Vector2.new(0, 0.5)
+    commandShadow.Size = UDim2.fromOffset(390, 50)
+    commandShadow.Position = UDim2.new(0, 18, 0.5, 3)
+    commandShadow.BackgroundColor3 = Color3.new(0, 0, 0)
+    commandShadow.BackgroundTransparency = 0.62
+    commandShadow.BorderSizePixel = 0
+    commandShadow.Visible = false
+    commandShadow.ZIndex = 19
+    commandShadow.Parent = ACC_CommandGui
+    Instance.new("UICorner", commandShadow).CornerRadius = UDim.new(0, 13)
+    commandFrame.ZIndex = 20
+
+    -- View / Fly / Yaw command bar: END (migrates the previous Semicolon default).
+    local ACC_CommandToggleKey = Enum.KeyCode.End
+    local ACC_CommandKeyCapture = false
+    local ACC_CommandOpen = false
+    local ACC_COMMAND_KEY_FILE = "ACC_COMMAND_TOGGLE_KEY_V1.txt"
+    pcall(function()
+        if type(isfile) == "function" and type(readfile) == "function" and isfile(ACC_COMMAND_KEY_FILE) then
+            local savedKey = tostring(readfile(ACC_COMMAND_KEY_FILE)):gsub("%s+", "")
+            if savedKey ~= "Semicolon" then
+                local parsed = Enum.KeyCode[savedKey]
+                if parsed and parsed ~= Enum.KeyCode.Unknown then ACC_CommandToggleKey = parsed end
+            end
         end
+        if type(writefile) == "function" then
+            writefile(ACC_COMMAND_KEY_FILE, ACC_CommandToggleKey.Name)
+        end
+    end)
+
+    local function setACCCommandVisible(state, focusInput)
+        ACC_CommandOpen = state == true
+        commandFrame.Visible = ACC_CommandOpen
+        commandShadow.Visible = ACC_CommandOpen
+        if ACC_CommandOpen then
+            local camera = workspace.CurrentCamera
+            local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
+            local width = math.clamp(viewport.X - 36, 270, 390)
+            commandFrame.Size = UDim2.fromOffset(width, 50)
+            commandShadow.Size = UDim2.fromOffset(width, 50)
+            commandFrame.Position = UDim2.new(0, 18, 0.5, 0)
+            commandShadow.Position = UDim2.new(0, 18, 0.5, 3)
+            commandFrame.BackgroundTransparency = 0.12
+            TweenService:Create(commandFrame, TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                BackgroundTransparency = 0.025
+            }):Play()
+            if focusInput then
+                task.defer(function()
+                    if ACC_CommandOpen and commandBox.Parent then
+                        commandBox:CaptureFocus()
+                    end
+                end)
+            end
+        else
+            if UIS:GetFocusedTextBox() == commandBox then
+                commandBox:ReleaseFocus()
+            end
+        end
+    end
+
+    local ACC_ViewingPlayer = nil
+    local ACC_PreviousCameraSubject = nil
+    local ACC_LocateBillboard = nil
+    local ACC_LocateTarget = nil
+    local ACC_LocateConnection = nil
+    local function findACCPlayer(query)
+        query = string.lower(tostring(query or ""):gsub("^%s+", ""):gsub("%s+$", ""))
+        if query == "" then return nil end
+        for _, candidate in ipairs(Players:GetPlayers()) do
+            if string.lower(candidate.Name) == query then return candidate end
+        end
+        for _, candidate in ipairs(Players:GetPlayers()) do
+            if string.lower(candidate.DisplayName) == query then return candidate end
+        end
+        for _, candidate in ipairs(Players:GetPlayers()) do
+            if string.sub(string.lower(candidate.Name), 1, #query) == query
+                or string.sub(string.lower(candidate.DisplayName), 1, #query) == query then
+                return candidate
+            end
+        end
+        return nil
+    end
+
+    local function clearACCView()
+        ACC_ViewingPlayer = nil
         local camera = workspace.CurrentCamera
+        local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
         if camera then
-            ACC_ViewportConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(ACC_ApplyMobileLayout)
+            camera.CameraSubject = hum or ACC_PreviousCameraSubject
+            camera.CameraType = Enum.CameraType.Custom
+        end
+        ACC_PreviousCameraSubject = nil
+    end
+
+    local function clearACCLocate()
+        if ACC_LocateConnection then
+            ACC_LocateConnection:Disconnect()
+            ACC_LocateConnection = nil
+        end
+        if ACC_LocateBillboard then
+            ACC_LocateBillboard:Destroy()
+            ACC_LocateBillboard = nil
+        end
+        ACC_LocateTarget = nil
+    end
+
+    local function runACCChatCommand(raw)
+        local command, argument = string.match(tostring(raw or ""), "^%s*(%S+)%s*(.-)%s*$")
+        command = string.lower(command or "")
+        argument = argument or ""
+
+        if command == "to" then
+            local target = findACCPlayer(argument)
+            local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+            local targetRoot = target and target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+            if myRoot and targetRoot then
+                myRoot.CFrame = targetRoot.CFrame * CFrame.new(0, 0, 4)
+                notify("ACC / TO", target.Name .. " oyuncusuna gidildi.")
+            else
+                notify("ACC / TO", target and "Oyuncunun karakteri henüz hazır değil." or "Oyuncu bulunamadı.")
+            end
+
+        elseif command == "view" then
+            if string.lower(argument) == "off" or argument == "" then
+                clearACCView()
+                notify("ACC / VIEW", "İzleme kapatıldı.")
+                return
+            end
+            local target = findACCPlayer(argument)
+            local hum = target and target.Character and target.Character:FindFirstChildOfClass("Humanoid")
+            if hum and workspace.CurrentCamera then
+                if not ACC_ViewingPlayer then
+                    ACC_PreviousCameraSubject = workspace.CurrentCamera.CameraSubject
+                end
+                ACC_ViewingPlayer = target
+                workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+                workspace.CurrentCamera.CameraSubject = hum
+                notify("ACC / VIEW", target.Name .. " izleniyor. Kapatmak için: view off")
+            else
+                notify("ACC / VIEW", target and "Oyuncunun karakteri hazır değil." or "Oyuncu bulunamadı.")
+            end
+
+        elseif command == "locate" then
+            if string.lower(argument) == "off" or argument == "" then
+                clearACCLocate()
+                notify("ACC / LOCATE", "Konum işareti kaldırıldı.")
+                return
+            end
+            local target = findACCPlayer(argument)
+            local targetRoot = target and target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+            if not targetRoot then
+                notify("ACC / LOCATE", target and "Oyuncunun karakteri hazır değil." or "Oyuncu bulunamadı.")
+                return
+            end
+            clearACCLocate()
+            ACC_LocateTarget = target
+            local billboard = Instance.new("BillboardGui")
+            billboard.Name = "ACC_LocateMarker"
+            billboard.Size = UDim2.fromOffset(190, 34)
+            billboard.StudsOffset = Vector3.new(0, 3.5, 0)
+            billboard.AlwaysOnTop = true
+            billboard.Adornee = targetRoot
+            billboard.Parent = player:WaitForChild("PlayerGui")
+            ACC_LocateBillboard = billboard
+
+            local label = Instance.new("TextLabel")
+            label.Size = UDim2.fromScale(1, 1)
+            label.BackgroundColor3 = ACC_GRAPHITE.Panel
+            label.BackgroundTransparency = 0.08
+            label.BorderSizePixel = 0
+            label.Font = Enum.Font.GothamBold
+            label.TextColor3 = ACC_GRAPHITE.Text
+            label.TextSize = 11
+            label.Text = "LOCATING  /  " .. target.Name
+            label.Parent = billboard
+            Instance.new("UICorner", label).CornerRadius = UDim.new(0, 7)
+            local outline = Instance.new("UIStroke")
+            outline.Color = ACC_GRAPHITE.Line
+            outline.Transparency = 0.1
+            outline.Parent = label
+
+            ACC_LocateConnection = RunService.RenderStepped:Connect(function()
+                local root = target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+                if not root or not billboard.Parent then
+                    clearACCLocate()
+                    return
+                end
+                billboard.Adornee = root
+                local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+                local distance = myRoot and math.floor((myRoot.Position - root.Position).Magnitude) or 0
+                label.Text = "LOCATING  /  " .. target.Name .. "  /  " .. tostring(distance) .. "m"
+            end)
+            notify("ACC / LOCATE", target.Name .. " için konum işareti açıldı.")
+
+        elseif command == "fly" or command == "yaw" or command == "yawfly" or command == "yaw-fly" then
+            if type(runFly) == "function" then
+                local ok, err = pcall(runFly)
+                if ok then
+                    notify("ACC / YAW FLY", "Yaw Fly başlatıldı.")
+                else
+                    notify("ACC / YAW FLY", "Başlatılamadı: " .. tostring(err))
+                end
+            else
+                notify("ACC / YAW FLY", "Yaw Fly fonksiyonu bulunamadı.")
+            end
+
+        elseif command == "speed" or command == "ws" then
+            local value = tonumber(argument)
+            local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+            if hum and value then
+                hum.WalkSpeed = math.clamp(value, 0, 100)
+                notify("ACC / SPEED", "WalkSpeed: " .. tostring(hum.WalkSpeed))
+            else
+                notify("ACC / SPEED", "Kullanım: speed 16")
+            end
+
+        elseif command == "jump" or command == "jp" then
+            local value = tonumber(argument)
+            local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+            if hum and value then
+                hum.UseJumpPower = true
+                hum.JumpPower = math.clamp(value, 0, 150)
+                notify("ACC / JUMP", "JumpPower: " .. tostring(hum.JumpPower))
+            else
+                notify("ACC / JUMP", "Kullanım: jump 50")
+            end
+
+        elseif command == "reset" then
+            local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+            if hum then hum.Health = 0 end
+
+        elseif command == "rejoin" then
+            pcall(function()
+                game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, player)
+            end)
+
+        elseif command == "coords" or command == "pos" then
+            local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+            if root then
+                local p = root.Position
+                local value = string.format("%.1f, %.1f, %.1f", p.X, p.Y, p.Z)
+                if setclipboard then pcall(setclipboard, value) end
+                notify("ACC / COORDS", value .. (setclipboard and " (kopyalandı)" or ""))
+            else
+                notify("ACC / COORDS", "Karakter bulunamadı.")
+            end
+
+        elseif command == "help" or command == "commands" then
+            notify("ACC COMMANDS", "to / view / locate / fly / yaw / speed / jump / reset / rejoin / coords")
+        else
+            notify("ACC COMMAND", "Bilinmeyen komut. Komutları görmek için: help")
         end
     end
 
-    workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
-        ACC_BindCamera()
-        task.defer(ACC_ApplyMobileLayout)
+    commandBox.FocusLost:Connect(function(enterPressed)
+        if enterPressed then
+            local raw = commandBox.Text
+            commandBox.Text = ""
+            if raw and raw:gsub("%s", "") ~= "" then
+                runACCChatCommand(raw)
+            end
+        end
+        setACCCommandVisible(false, false)
     end)
 
-    ACC_MobileUIS:GetPropertyChangedSignal("TouchEnabled"):Connect(function()
-        task.defer(ACC_ApplyMobileLayout)
+    local ACC_CommandInputConnection = UIS.InputBegan:Connect(function(input, gameProcessed)
+        if _G.ACC_CommandKeyCaptureRequested then
+            _G.ACC_CommandKeyCaptureRequested = false
+            ACC_CommandKeyCapture = true
+        end
+        if ACC_CommandKeyCapture then
+            if input.UserInputType == Enum.UserInputType.Keyboard
+                and input.KeyCode ~= Enum.KeyCode.Unknown
+                and input.KeyCode ~= Enum.KeyCode.Escape then
+                ACC_CommandToggleKey = input.KeyCode
+                ACC_CommandKeyCapture = false
+                pcall(function()
+                    if type(writefile) == "function" then
+                        writefile(ACC_COMMAND_KEY_FILE, ACC_CommandToggleKey.Name)
+                    end
+                end)
+                if _G.ACC_CommandKeyLabel then
+                    _G.ACC_CommandKeyLabel.Text = "Komut kutusu aç/kapat: " .. ACC_CommandToggleKey.Name
+                end
+                notify("ACC Keybind", "Komut kutusu tuşu: " .. ACC_CommandToggleKey.Name, 3)
+            elseif input.KeyCode == Enum.KeyCode.Escape then
+                ACC_CommandKeyCapture = false
+                if _G.ACC_CommandKeyLabel then
+                    _G.ACC_CommandKeyLabel.Text = "Komut kutusu tuşu değiştirme iptal edildi."
+                end
+            end
+            return
+        end
+
+        if input.UserInputType == Enum.UserInputType.Keyboard
+            and input.KeyCode == ACC_CommandToggleKey
+            and not settingMenuKey and not settingESPKey and not settingFreecamKey then
+            local focused = UIS:GetFocusedTextBox()
+            if focused == commandBox then
+                setACCCommandVisible(false, false)
+            elseif not focused and not gameProcessed then
+                setACCCommandVisible(not ACC_CommandOpen, not ACC_CommandOpen)
+            end
+        end
     end)
 
-    ACC_BindCamera()
-    task.defer(ACC_ApplyMobileLayout)
+    -- Keep the marker/view state tidy when targets leave the server.
+    Players.PlayerRemoving:Connect(function(leaving)
+        if ACC_ViewingPlayer == leaving then clearACCView() end
+        if ACC_LocateTarget == leaving then clearACCLocate() end
+    end)
 
-    if type(_G.ananistancommandcenterCleanup) == "function" then
-        local previousCleanup = _G.ananistancommandcenterCleanup
-        _G.ananistancommandcenterCleanup = function(...)
-            if ACC_ViewportConnection then
-                ACC_ViewportConnection:Disconnect()
-                ACC_ViewportConnection = nil
+    if _G.ananistancommandcenterCleanup then
+        local oldCleanup = _G.ananistancommandcenterCleanup
+        _G.ananistancommandcenterCleanup = function()
+            pcall(clearACCView)
+            pcall(clearACCLocate)
+            if ACC_CommandInputConnection then
+                pcall(function() ACC_CommandInputConnection:Disconnect() end)
+                ACC_CommandInputConnection = nil
             end
-            if ACC_MobileToggle then
-                pcall(function() ACC_MobileToggle:Destroy() end)
-            end
-            return previousCleanup(...)
+            pcall(function() ACC_CommandGui:Destroy() end)
+            oldCleanup()
         end
     end
+end
+
+
+-- Command palette controls in Settings.
+pcall(function()
+    AddLabel(tabSettings, "COMMAND PALETTE", false)
+    AddLabel(tabSettings, "Komut kutusu sohbetten bağımsızdır. Ekranın sol-orta tarafında açılır; belirlediğin tuşla açıp kapatabilirsin.", true)
+    local commandKeyText = "End"
+    pcall(function()
+        if type(isfile) == "function" and type(readfile) == "function" and isfile("ACC_COMMAND_TOGGLE_KEY_V1.txt") then
+            commandKeyText = tostring(readfile("ACC_COMMAND_TOGGLE_KEY_V1.txt")):gsub("%s+", "")
+            if commandKeyText == "Semicolon" then commandKeyText = "End" end
+        end
+    end)
+    local commandKeyLabel = AddLabel(tabSettings, "Komut kutusu aç/kapat: " .. commandKeyText, false)
+    _G.ACC_CommandKeyLabel = commandKeyLabel
+    AddButton(tabSettings, "Komut kutusu tuşunu değiştir", function()
+        if _G.ACC_CommandKeyCaptureSetter then
+            _G.ACC_CommandKeyCaptureSetter()
+        else
+            commandKeyLabel.Text = "Komut kutusu tuşu değiştirilemiyor."
+        end
+    end)
+    _G.ACC_CommandKeyCaptureSetter = function()
+        -- The active command palette listener consumes the next keyboard key.
+        _G.ACC_CommandKeyCaptureRequested = true
+        commandKeyLabel.Text = "Yeni tuşa bas... (ESC iptal)"
+    end
+end)
+
+-- Command bar additions: documented in the in-HUB changelog.
+pcall(function()
+    AddLabel(tabChangelogs, "CHAT COMMAND BAR", false)
+    AddLabel(tabChangelogs, "Komut kutusu artık sohbetten bağımsız çalışır; toggle tuşuyla ekranın sol-orta tarafında açılır ve tekrar basınca kapanır.", true)
+    AddLabel(tabChangelogs, "Ayarlar > COMMAND PALETTE bölümünden aç/kapat tuşunu değiştirebilirsin. Komutlar: to, view, locate, fly, speed, jump, reset, rejoin, coords ve help.", true)
 end)
