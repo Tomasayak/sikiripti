@@ -1,3 +1,4 @@
+
 -- [[ ACC HUB ]] --
 -- [[ Servisler ve temel başlangıç ayarları ]]
 UIS = game:GetService("UserInputService")
@@ -2793,7 +2794,6 @@ function applyTheme(themeName)
     if headerDivider then tween(headerDivider, {BackgroundColor3 = accent}) end
     if ambientWash then tween(ambientWash, {BackgroundColor3 = main}) end
     if ambientRail then tween(ambientRail, {BackgroundColor3 = accent}) end
-    if ambientTopLine then tween(ambientTopLine, {BackgroundColor3 = accent}) end
     if glassRim then tween(glassRim, {Color = accent}) end
     if silverStroke then tween(silverStroke, {Color = accent}) end
 
@@ -3005,16 +3005,6 @@ railGradient.Transparency = NumberSequence.new({
     NumberSequenceKeypoint.new(1, 1)
 })
 railGradient.Parent = ambientRail
-ambientTopLine = Instance.new("Frame")
-ambientTopLine.Name = "AmbientTopLine"
-ambientTopLine.Position = UDim2.new(0, 0, 0, 72)
-ambientTopLine.Size = UDim2.new(1, 0, 0, 1)
-ambientTopLine.BackgroundColor3 = Color3.fromRGB(111, 155, 211)
-ambientTopLine.BackgroundTransparency = 0.72
-ambientTopLine.BorderSizePixel = 0
-ambientTopLine.ZIndex = 4
-ambientTopLine.Parent = ambientLayer
-
 glassFrost = Instance.new("Frame")
 glassFrost.Name = "ACC_GlassFrost"
 glassFrost.Size = UDim2.new(1, -28, 1, -126)
@@ -3040,6 +3030,7 @@ frostGradient.Transparency = NumberSequence.new({
 frostGradient.Parent = glassFrost
 
 glassSpecular = Instance.new("Frame")
+glassSpecular.Visible = false -- Tab üstü çizgisi kapalı
 glassSpecular.Name = "ACC_GlassSpecular"
 glassSpecular.Size = UDim2.new(0, 260, 0, 2)
 glassSpecular.Position = UDim2.new(0.08, 0, 0, 92)
@@ -3134,6 +3125,8 @@ ambientOrbC, ambientOrbCGradient = makeAmbientOrb(
     "ACC_AmbientOrb_C", 190, UDim2.new(0.72, 0, 0.12, 0),
     Color3.fromRGB(40, 135, 155), 0.94
 )
+
+ambientOrbB.Visible = false -- Sağ alttaki dekoratif küre gizli
 
 glassRim = Instance.new("UIStroke")
 glassRim.Name = "ACC_GlassRim"
@@ -3296,6 +3289,7 @@ headerAccent.ZIndex = 8
 Instance.new("UICorner", headerAccent).CornerRadius = UDim.new(1, 0)
 
 headerDivider = Instance.new("Frame", mainFrame)
+headerDivider.Visible = false -- Tab üstü çizgisi kapalı
 headerDivider.Name = "ACC_HeaderDivider"
 headerDivider.Position = UDim2.new(0, 0, 0, 71)
 headerDivider.Size = UDim2.new(1, 0, 0, 1)
@@ -3327,6 +3321,7 @@ depthShadowB.Parent = mainFrame
 Instance.new("UICorner", depthShadowB).CornerRadius = UDim.new(0, 22)
 
 topAccentGradient = Instance.new("Frame")
+topAccentGradient.Visible = false -- Tab üstü çizgisi kapalı
 topAccentGradient.Name = "ACC_TopAccentGradient"
 topAccentGradient.Size = UDim2.new(1, -32, 0, 1)
 topAccentGradient.Position = UDim2.new(0, 16, 0, 71)
@@ -3960,6 +3955,7 @@ function CreateTab(name)
         ["Forumlar"] = 127493148904132,
         ["Sosyal"] = 127429747169018,
         ["Ayarlar"] = 129913844003047,
+        ["Minimap"] = 73735464497493,
     }
     local glyphParts = {}
     local assetId = ACC_TAB_ICON_ASSETS[name]
@@ -3968,8 +3964,9 @@ function CreateTab(name)
         icon.Name = "TabIcon"
         icon.BackgroundTransparency = 1
         icon.BorderSizePixel = 0
-        icon.Size = UDim2.fromOffset(18, 18)
-        icon.Position = UDim2.new(0, 12, 0.5, -9)
+        local iconSize = (name == "Minimap") and 22 or 18
+        icon.Size = UDim2.fromOffset(iconSize, iconSize)
+        icon.Position = UDim2.new(0, 12, 0.5, -iconSize/2)
         icon.Image = "rbxthumb://type=Asset&id=" .. tostring(assetId) .. "&w=150&h=150"
         icon.ScaleType = Enum.ScaleType.Fit
         pcall(function()
@@ -4299,6 +4296,107 @@ function AddButton(parent, text, callback)
     return btn
 end
 
+do
+    local bindings, controls, counts = {}, {}, {}
+    local bindingFile = "ACC_SWITCH_KEYBINDS_V1.json"
+    local capture = nil
+    local popup = Instance.new("Frame")
+    popup.Name = "ACC_SwitchKeybind"
+    popup.Size = UDim2.fromOffset(310, 150)
+    popup.Position = UDim2.fromScale(0.5, 0.5)
+    popup.AnchorPoint = Vector2.new(0.5, 0.5)
+    popup.BackgroundColor3 = Color3.fromRGB(23, 25, 34)
+    popup.BorderSizePixel = 0
+    popup.Visible = false
+    popup.ZIndex = 500
+    popup.Parent = screenGui
+    Instance.new("UICorner", popup).CornerRadius = UDim.new(0, 12)
+    local stroke = Instance.new("UIStroke", popup)
+    stroke.Color = Color3.fromRGB(100, 115, 150)
+    local title = Instance.new("TextLabel", popup)
+    title.Size = UDim2.new(1, -20, 0, 38)
+    title.Position = UDim2.fromOffset(10, 8)
+    title.BackgroundTransparency = 1
+    title.TextColor3 = Color3.fromRGB(240, 240, 245)
+    title.TextSize = 16
+    title.Font = Enum.Font.GothamBold
+    title.Text = "TUŞ ATA"
+    title.ZIndex = 501
+    local info = Instance.new("TextLabel", popup)
+    info.Size = UDim2.new(1, -20, 0, 38)
+    info.Position = UDim2.fromOffset(10, 46)
+    info.BackgroundTransparency = 1
+    info.TextColor3 = Color3.fromRGB(190, 195, 210)
+    info.TextSize = 13
+    info.Font = Enum.Font.Gotham
+    info.TextWrapped = true
+    info.Text = "Bir tuşa bas • ESC: iptal • Backspace: sil"
+    info.ZIndex = 501
+    local close = Instance.new("TextButton", popup)
+    close.Size = UDim2.fromOffset(90, 30)
+    close.Position = UDim2.new(0.5, -45, 1, -39)
+    close.BackgroundColor3 = Color3.fromRGB(55, 60, 75)
+    close.TextColor3 = Color3.new(1, 1, 1)
+    close.Text = "Kapat"
+    close.Font = Enum.Font.Gotham
+    close.TextSize = 13
+    close.ZIndex = 501
+    Instance.new("UICorner", close).CornerRadius = UDim.new(0, 7)
+    close.MouseButton1Click:Connect(function() capture = nil; popup.Visible = false end)
+
+    pcall(function()
+        if type(isfile) == "function" and type(readfile) == "function" and isfile(bindingFile) then
+            local saved = HttpService:JSONDecode(readfile(bindingFile))
+            if type(saved) == "table" then bindings = saved end
+        end
+    end)
+    local function saveBindings()
+        pcall(function()
+            if type(writefile) == "function" then
+                writefile(bindingFile, HttpService:JSONEncode(bindings))
+            end
+        end)
+    end
+    local function refresh(record)
+        local key = bindings[record.id]
+        record.badge.Text = key and ("[" .. key .. "]") or ""
+    end
+    local function assign(record, key)
+        if key then
+            for id, existing in pairs(bindings) do
+                if existing == key and id ~= record.id then
+                    bindings[id] = nil
+                    if controls[id] then refresh(controls[id]) end
+                end
+            end
+        end
+        bindings[record.id] = key
+        refresh(record)
+        saveBindings()
+    end
+    UIS.InputBegan:Connect(function(input, processed)
+        if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+        local key = input.KeyCode
+        if key == Enum.KeyCode.Unknown then return end
+        if capture then
+            local record = capture
+            capture = nil
+            popup.Visible = false
+            if key == Enum.KeyCode.Escape then return end
+            if key == Enum.KeyCode.Backspace or key == Enum.KeyCode.Delete then
+                assign(record, nil)
+            else
+                assign(record, key.Name)
+            end
+            return
+        end
+        if processed or UIS:GetFocusedTextBox() then return end
+        for id, record in pairs(controls) do
+            if bindings[id] == key.Name and record.frame.Parent and record.toggle then
+                record.toggle()
+            end
+        end
+    end)
 function AddToggle(parent, text, defaultState, callback)
     table.insert(ACC_ControlRegistry, {kind = "Toggle", name = tostring(text), callback = callback, parent = parent})
     local frame = Instance.new("Frame", parent)
@@ -4350,6 +4448,21 @@ function AddToggle(parent, text, defaultState, callback)
     local circleCorner = Instance.new("UICorner", togCircle)
     circleCorner.CornerRadius = UDim.new(0, 9)
 
+    local badge = Instance.new("TextLabel", frame)
+    badge.Size = UDim2.fromOffset(60, 18)
+    badge.Position = UDim2.new(1, -125, 0.5, -9)
+    badge.BackgroundTransparency = 1
+    badge.TextColor3 = Color3.fromRGB(175, 190, 220)
+    badge.Font = Enum.Font.GothamMedium
+    badge.TextSize = 11
+    badge.TextXAlignment = Enum.TextXAlignment.Right
+    badge.ZIndex = 9
+    local baseId = parent.Name .. "/" .. tostring(text)
+    counts[baseId] = (counts[baseId] or 0) + 1
+    local record = {id = baseId .. "/" .. counts[baseId], frame = frame, badge = badge}
+    controls[record.id] = record
+    refresh(record)
+
     local btn = Instance.new("TextButton", frame)
     btn.Size = UDim2.new(1,0,1,0)
     btn.BackgroundTransparency = 1
@@ -4375,10 +4488,16 @@ function AddToggle(parent, text, defaultState, callback)
         end)
     end
 
-    btn.MouseButton1Click:Connect(function()
+    record.toggle = function()
         state = not state
         UpdateVis()
         pcall(function() callback(state) end)
+    end
+    btn.MouseButton1Click:Connect(record.toggle)
+    btn.MouseButton2Click:Connect(function()
+        capture = record
+        title.Text = tostring(text)
+        popup.Visible = true
     end)
     btn.MouseEnter:Connect(function()
         frame:SetAttribute("ACC_Hovered", true)
@@ -4401,6 +4520,8 @@ function AddToggle(parent, text, defaultState, callback)
     ACC_ControlUpdaters[tostring(text)] = updateControl
     UpdateVis()
     return updateControl
+end
+
 end
 
 colorPickerFrame = Instance.new("Frame", screenGui)
@@ -5852,6 +5973,7 @@ tabVisuals, tD3 = CreateTab("Görseller")
 tabAimbot, tDAimbot = CreateTab("Aimbot")
 tabFreecam, tDFreecam = CreateTab("Freecam")
 tabSettings, tD4 = CreateTab("Ayarlar")
+tabMinimap, tDMinimap = CreateTab("Minimap")
 tabDesigner, tD8 = CreateTab("Dizayn")
 tabSlots, tD9 = tabDesigner, tD8
 _G.ananistancommandcenterTabPlayers, _G.ananistancommandcenterTabPlayersData = CreateTab("Oyuncular")
@@ -11656,8 +11778,227 @@ AddButton(tabMain, "Rıza Formu", function()
         end
     end)
 end)
+-- R6 Spoofer: verilen animasyon ID'lerini kullanir; kapatinca R15 Animate yeniden baslar.
+local R6Spoofer = {
+    enabled = false,
+    generation = 0,
+    session = nil,
+    characterAddedConnection = nil,
+}
+
+local R6AnimationData = {
+    idle = {
+        ids = {"rbxassetid://12521158637", "rbxassetid://12521162526"},
+        looped = true,
+    },
+    walk = {ids = {"rbxassetid://12518152696"}, looped = true},
+    jump = {ids = {"rbxassetid://12520880485"}, looped = false},
+    fall = {ids = {"rbxassetid://12520972571"}, looped = true},
+    climb = {ids = {"rbxassetid://12520982150"}, looped = true},
+    sit = {ids = {"rbxassetid://12520993168"}, looped = true},
+}
+
+local function stopR6SpoofSession(session, restoreR15Animate)
+    if not session or not session.alive then return end
+    session.alive = false
+
+    for _, connection in ipairs(session.connections) do
+        pcall(function() connection:Disconnect() end)
+    end
+    for _, track in pairs(session.tracks) do
+        pcall(function()
+            track:Stop(0.08)
+            track:Destroy()
+        end)
+    end
+    for _, animation in pairs(session.animations) do
+        pcall(function() animation:Destroy() end)
+    end
+
+    if restoreR15Animate and session.animate and session.animate.Parent then
+        session.animate.Disabled = true
+        task.defer(function()
+            if session.animate and session.animate.Parent and player.Character == session.character then
+                session.animate.Disabled = false
+            end
+        end)
+    end
+end
+
+local function startR6Spoof(character, generation)
+    local humanoid = character and (
+        character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 5)
+    )
+    if not humanoid or not R6Spoofer.enabled or R6Spoofer.generation ~= generation then
+        return
+    end
+
+    local animate = character:FindFirstChild("Animate") or character:WaitForChild("Animate", 3)
+    local animator = humanoid:FindFirstChildOfClass("Animator")
+    if not animator then
+        animator = Instance.new("Animator")
+        animator.Parent = humanoid
+    end
+
+    local session = {
+        alive = true,
+        character = character,
+        humanoid = humanoid,
+        animate = animate,
+        connections = {},
+        tracks = {},
+        animations = {},
+        currentName = nil,
+    }
+    R6Spoofer.session = session
+
+    local function alive()
+        return session.alive
+            and R6Spoofer.enabled
+            and R6Spoofer.generation == generation
+            and character.Parent ~= nil
+            and player.Character == character
+    end
+
+    local function connect(signal, callback)
+        local connection = signal:Connect(function(...)
+            if alive() then callback(...) end
+        end)
+        table.insert(session.connections, connection)
+    end
+
+    if animate then animate.Disabled = true end
+    for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+        pcall(function() track:Stop(0.1) end)
+    end
+
+    for name, data in pairs(R6AnimationData) do
+        local animation = Instance.new("Animation")
+        animation.AnimationId = data.ids[math.random(1, #data.ids)]
+        local ok, track = pcall(function()
+            return animator:LoadAnimation(animation)
+        end)
+        if ok and track then
+            track.Looped = data.looped
+            track.Priority = Enum.AnimationPriority.Core
+            session.animations[name] = animation
+            session.tracks[name] = track
+        else
+            animation:Destroy()
+        end
+    end
+
+    local function play(name, fadeTime, speed)
+        if not alive() then return end
+        local selectedTrack = session.tracks[name]
+        if not selectedTrack then return end
+        speed = speed or 1
+
+        if session.currentName == name and selectedTrack.IsPlaying then
+            selectedTrack:AdjustSpeed(speed)
+            return
+        end
+
+        for otherName, otherTrack in pairs(session.tracks) do
+            if otherName ~= name and otherTrack.IsPlaying then
+                pcall(function() otherTrack:Stop(fadeTime or 0.15) end)
+            end
+        end
+
+        session.currentName = name
+        selectedTrack:Play(fadeTime or 0.15, 1, speed)
+    end
+
+    local function updateGroundAnimation(speed)
+        local state = humanoid:GetState()
+        if state == Enum.HumanoidStateType.Jumping
+            or state == Enum.HumanoidStateType.Freefall
+            or state == Enum.HumanoidStateType.Climbing
+            or state == Enum.HumanoidStateType.Seated then
+            return
+        end
+
+        if (speed or 0) > 0.75 then
+            play("walk", 0.15, math.clamp((speed or humanoid.WalkSpeed) / 16, 0.5, 1.8))
+        else
+            play("idle", 0.15)
+        end
+    end
+
+    connect(humanoid.Running, updateGroundAnimation)
+    connect(humanoid.Jumping, function(active)
+        if active then play("jump", 0.1) end
+    end)
+    connect(humanoid.Climbing, function(speed)
+        play("climb", 0.1, math.max((speed or 0) / 5, 0.1))
+    end)
+    connect(humanoid.FreeFalling, function(active)
+        if active then
+            task.delay(0.2, function()
+                if alive() and humanoid:GetState() == Enum.HumanoidStateType.Freefall then
+                    play("fall", 0.15)
+                end
+            end)
+        end
+    end)
+    connect(humanoid.Seated, function(active)
+        if active then play("sit", 0.2) end
+    end)
+    connect(humanoid.StateChanged, function(_, newState)
+        if newState == Enum.HumanoidStateType.Landed
+            or newState == Enum.HumanoidStateType.Running
+            or newState == Enum.HumanoidStateType.GettingUp then
+            updateGroundAnimation(humanoid.MoveDirection.Magnitude * humanoid.WalkSpeed)
+        end
+    end)
+    connect(humanoid.Died, function()
+        stopR6SpoofSession(session, false)
+    end)
+
+    updateGroundAnimation(humanoid.MoveDirection.Magnitude * humanoid.WalkSpeed)
+end
+
+local function setR6Spoofer(state)
+    R6Spoofer.enabled = state == true
+    R6Spoofer.generation += 1
+
+    local oldSession = R6Spoofer.session
+    R6Spoofer.session = nil
+    stopR6SpoofSession(oldSession, not R6Spoofer.enabled)
+
+    if R6Spoofer.enabled then
+        local character = player.Character or player.CharacterAdded:Wait()
+        startR6Spoof(character, R6Spoofer.generation)
+    end
+end
+
+R6Spoofer.characterAddedConnection = player.CharacterAdded:Connect(function(character)
+    if not R6Spoofer.enabled then return end
+
+    R6Spoofer.generation += 1
+    local oldSession = R6Spoofer.session
+    R6Spoofer.session = nil
+    stopR6SpoofSession(oldSession, false)
+
+    local generation = R6Spoofer.generation
+    task.defer(function()
+        if R6Spoofer.enabled and player.Character == character then
+            startR6Spoof(character, generation)
+        end
+    end)
+end)
+
+local function destroyR6Spoofer()
+    setR6Spoofer(false)
+    if R6Spoofer.characterAddedConnection then
+        R6Spoofer.characterAddedConnection:Disconnect()
+        R6Spoofer.characterAddedConnection = nil
+    end
+end
+
 -- Özellik: Hub Öldür
 AddButton(tabMain, "Hub Öldür", function() 
+    pcall(destroyR6Spoofer)
     pcall(function()
         if type(_G.ACC_LeavePresence) == "function" then _G.ACC_LeavePresence() end
     end)
@@ -11691,6 +12032,7 @@ AddButton(tabMain, "Hub Öldür", function()
 end)
 
 -- Özellik: KARAKTERİNE BASAN MODLAR (yimmenü)
+AddToggle(tabPlayer, "R6 Spoofer", false, setR6Spoofer)
 AddLabel(tabPlayer, "Karakter Modları")
 kosatkaToggleFrame = AddToggle(tabPlayer, "Kosatka", kosatkaEnabled, function(state)
     toggleKosatka(state)
@@ -15583,6 +15925,612 @@ end)
 
 
 ----------------------------------------------------------------
+
+----------------------------------------------------------------
+-- MINIMAP TAB + WAYPOINT SYSTEM + HELP UI (OPTIMIZED)
+----------------------------------------------------------------
+do
+    -- ========== WAYPOINT SYSTEM ==========
+    ACC_Waypoints = ACC_Waypoints or {}
+    local ACC_WP_Beams = {}
+    local ACC_WP_Billboards = {}
+
+    local function ACC_ClearWaypointVisual(name)
+        if ACC_WP_Beams[name] then
+            pcall(function() ACC_WP_Beams[name]:Destroy() end)
+            ACC_WP_Beams[name] = nil
+        end
+        if ACC_WP_Billboards[name] then
+            pcall(function() ACC_WP_Billboards[name]:Destroy() end)
+            ACC_WP_Billboards[name] = nil
+        end
+    end
+
+    local function ACC_CreateWaypointVisual(name, position)
+        ACC_ClearWaypointVisual(name)
+        local att0 = Instance.new("Attachment")
+        att0.Name = "ACC_WP_Att0_" .. name
+        att0.WorldPosition = position + Vector3.new(0, 0.5, 0)
+        att0.Parent = workspace.Terrain
+
+        local att1 = Instance.new("Attachment")
+        att1.Name = "ACC_WP_Att1_" .. name
+        att1.WorldPosition = position + Vector3.new(0, 80, 0)
+        att1.Parent = workspace.Terrain
+
+        local beam = Instance.new("Beam")
+        beam.Name = "ACC_WP_Beam_" .. name
+        beam.Attachment0 = att0
+        beam.Attachment1 = att1
+        beam.Color = ColorSequence.new(Color3.fromRGB(170, 60, 255))
+        beam.Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.15),
+            NumberSequenceKeypoint.new(0.5, 0.35),
+            NumberSequenceKeypoint.new(1, 0.7)
+        })
+        beam.Width0 = 1.8
+        beam.Width1 = 0.3
+        beam.FaceCamera = true
+        beam.LightEmission = 0.6
+        beam.LightInfluence = 0
+        beam.Segments = 12
+        beam.Parent = workspace.Terrain
+        ACC_WP_Beams[name] = beam
+
+        local part = Instance.new("Part")
+        part.Name = "ACC_WP_Anchor_" .. name
+        part.Anchored = true
+        part.CanCollide = false
+        part.CanQuery = false
+        part.CanTouch = false
+        part.Transparency = 1
+        part.Size = Vector3.new(0.2, 0.2, 0.2)
+        part.Position = position + Vector3.new(0, 6, 0)
+        part.Parent = workspace.Terrain
+
+        local bill = Instance.new("BillboardGui")
+        bill.Name = "ACC_WP_Bill_" .. name
+        bill.Size = UDim2.fromOffset(140, 36)
+        bill.StudsOffset = Vector3.new(0, 2, 0)
+        bill.AlwaysOnTop = true
+        bill.MaxDistance = 2000
+        bill.Adornee = part
+        bill.Parent = part
+
+        local label = Instance.new("TextLabel")
+        label.Size = UDim2.fromScale(1, 1)
+        label.BackgroundColor3 = Color3.fromRGB(40, 10, 70)
+        label.BackgroundTransparency = 0.15
+        label.BorderSizePixel = 0
+        label.Font = Enum.Font.GothamBold
+        label.Text = "WAYPOINT  /  " .. tostring(name):upper()
+        label.TextColor3 = Color3.fromRGB(230, 200, 255)
+        label.TextSize = 11
+        label.Parent = bill
+        Instance.new("UICorner", label).CornerRadius = UDim.new(0, 6)
+        local stroke = Instance.new("UIStroke", label)
+        stroke.Color = Color3.fromRGB(170, 80, 255)
+        stroke.Thickness = 1.2
+        stroke.Transparency = 0.3
+
+        ACC_WP_Billboards[name] = part
+        table.insert(ACC_Waypoints, {Name = name, Position = position, Part = part, Beam = beam})
+    end
+
+    function ACC_SetWaypoint(name, position)
+        name = tostring(name or "wp"):gsub("%s+", "_"):sub(1, 24)
+        position = position or (player.Character and player.Character:FindFirstChild("HumanoidRootPart") and player.Character.HumanoidRootPart.Position)
+        if not position then return false end
+        -- remove existing same name
+        for i = #ACC_Waypoints, 1, -1 do
+            if ACC_Waypoints[i].Name == name then
+                ACC_ClearWaypointVisual(name)
+                table.remove(ACC_Waypoints, i)
+            end
+        end
+        ACC_CreateWaypointVisual(name, position)
+        if type(notify) == "function" then
+            notify("WAYPOINT", name .. " işaretlendi")
+        end
+        return true
+    end
+
+    function ACC_RemoveWaypoint(name)
+        name = tostring(name or "")
+        for i = #ACC_Waypoints, 1, -1 do
+            if ACC_Waypoints[i].Name == name or name == "all" then
+                ACC_ClearWaypointVisual(ACC_Waypoints[i].Name)
+                table.remove(ACC_Waypoints, i)
+            end
+        end
+    end
+
+    function ACC_GotoWaypoint(name)
+        name = tostring(name or "")
+        for _, wp in ipairs(ACC_Waypoints) do
+            if wp.Name:lower() == name:lower() then
+                local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+                if root then
+                    root.CFrame = CFrame.new(wp.Position + Vector3.new(0, 4, 0))
+                    if type(notify) == "function" then notify("WAYPOINT", name .. " konumuna gidildi") end
+                end
+                return
+            end
+        end
+        if type(notify) == "function" then notify("WAYPOINT", "Bulunamadı: " .. name) end
+    end
+
+    -- ========== OPTIMIZED MINIMAP ==========
+    if tabMinimap then
+        local MAP_SIZE = 280
+        local RANGE = 180 -- studs radius shown
+        local UPDATE_RATE = 0.12 -- seconds, low frequency = no lag
+        local DOT_SIZE = 6
+
+        AddLabel(tabMinimap, "MINIMAP", false)
+        AddLabel(tabMinimap, "Optimize radar • spawn merkezli • kasma yok", true)
+
+        local mapHolder = Instance.new("Frame")
+        mapHolder.Name = "ACC_MinimapHolder"
+        mapHolder.Size = UDim2.new(1, -16, 0, MAP_SIZE + 70)
+        mapHolder.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
+        mapHolder.BorderSizePixel = 0
+        mapHolder.Parent = tabMinimap
+        Instance.new("UICorner", mapHolder).CornerRadius = UDim.new(0, 12)
+        local mapStroke = Instance.new("UIStroke", mapHolder)
+        mapStroke.Color = Color3.fromRGB(80, 90, 130)
+        mapStroke.Transparency = 0.4
+
+        local mapFrame = Instance.new("Frame")
+        mapFrame.Name = "MapSurface"
+        mapFrame.Size = UDim2.fromOffset(MAP_SIZE, MAP_SIZE)
+        mapFrame.Position = UDim2.new(0.5, -MAP_SIZE/2, 0, 12)
+        mapFrame.BackgroundColor3 = Color3.fromRGB(18, 28, 48)
+        mapFrame.BorderSizePixel = 0
+        mapFrame.ClipsDescendants = true
+        mapFrame.Parent = mapHolder
+        Instance.new("UICorner", mapFrame).CornerRadius = UDim.new(1, 0)
+
+        -- subtle grid
+        for i = 1, 5 do
+            local h = Instance.new("Frame")
+            h.Size = UDim2.new(1, 0, 0, 1)
+            h.Position = UDim2.new(0, 0, i/6, 0)
+            h.BackgroundColor3 = Color3.fromRGB(40, 60, 100)
+            h.BackgroundTransparency = 0.75
+            h.BorderSizePixel = 0
+            h.Parent = mapFrame
+            local v = Instance.new("Frame")
+            v.Size = UDim2.new(0, 1, 1, 0)
+            v.Position = UDim2.new(i/6, 0, 0, 0)
+            v.BackgroundColor3 = Color3.fromRGB(40, 60, 100)
+            v.BackgroundTransparency = 0.75
+            v.BorderSizePixel = 0
+            v.Parent = mapFrame
+        end
+
+        -- outer ring
+        local ring = Instance.new("UIStroke", mapFrame)
+        ring.Color = Color3.fromRGB(100, 140, 220)
+        ring.Thickness = 2
+        ring.Transparency = 0.25
+
+        -- center crosshair (player)
+        local center = Instance.new("Frame")
+        center.Size = UDim2.fromOffset(10, 10)
+        center.Position = UDim2.new(0.5, -5, 0.5, -5)
+        center.BackgroundColor3 = Color3.fromRGB(80, 220, 120)
+        center.BorderSizePixel = 0
+        center.ZIndex = 5
+        center.Parent = mapFrame
+        Instance.new("UICorner", center).CornerRadius = UDim.new(1, 0)
+        local centerStroke = Instance.new("UIStroke", center)
+        centerStroke.Color = Color3.fromRGB(255, 255, 255)
+        centerStroke.Thickness = 1.5
+
+        local heading = Instance.new("Frame")
+        heading.Size = UDim2.fromOffset(2, 14)
+        heading.Position = UDim2.new(0.5, -1, 0.5, -18)
+        heading.BackgroundColor3 = Color3.fromRGB(80, 220, 120)
+        heading.BorderSizePixel = 0
+        heading.ZIndex = 5
+        heading.Parent = mapFrame
+
+        local statusLbl = Instance.new("TextLabel")
+        statusLbl.Size = UDim2.new(1, -20, 0, 18)
+        statusLbl.Position = UDim2.new(0, 10, 1, -28)
+        statusLbl.BackgroundTransparency = 1
+        statusLbl.Font = Enum.Font.Code
+        statusLbl.TextSize = 11
+        statusLbl.TextColor3 = Color3.fromRGB(160, 180, 220)
+        statusLbl.TextXAlignment = Enum.TextXAlignment.Left
+        statusLbl.Text = "Hazır"
+        statusLbl.Parent = mapHolder
+
+        local dotsFolder = Instance.new("Folder")
+        dotsFolder.Name = "Dots"
+        dotsFolder.Parent = mapFrame
+
+        local spawnPos = nil
+        local lastUpdate = 0
+        local mapEnabled = true
+
+        local function worldToMap(worldPos, origin, yaw)
+            local rel = worldPos - origin
+            local c, s = math.cos(-yaw), math.sin(-yaw)
+            local rx = rel.X * c - rel.Z * s
+            local rz = rel.X * s + rel.Z * c
+            local scale = (MAP_SIZE * 0.5) / RANGE
+            local x = MAP_SIZE * 0.5 + rx * scale
+            local y = MAP_SIZE * 0.5 + rz * scale
+            return x, y
+        end
+
+        local function clearDots()
+            for _, d in ipairs(dotsFolder:GetChildren()) do
+                d:Destroy()
+            end
+        end
+
+        local function makeDot(color, x, y, size, z, transparency)
+            if x < -6 or y < -6 or x > MAP_SIZE + 6 or y > MAP_SIZE + 6 then return end
+            local d = Instance.new("Frame")
+            d.Size = UDim2.fromOffset(size or DOT_SIZE, size or DOT_SIZE)
+            d.Position = UDim2.fromOffset(x - (size or DOT_SIZE)/2, y - (size or DOT_SIZE)/2)
+            d.BackgroundColor3 = color
+            d.BackgroundTransparency = transparency or 0
+            d.BorderSizePixel = 0
+            d.ZIndex = z or 3
+            d.Parent = dotsFolder
+            Instance.new("UICorner", d).CornerRadius = UDim.new(1, 0)
+        end
+
+        local function makeBox(color, x, y, w, h, z, transparency)
+            if x + w < -4 or y + h < -4 or x > MAP_SIZE + 4 or y > MAP_SIZE + 4 then return end
+            local d = Instance.new("Frame")
+            d.Size = UDim2.fromOffset(math.max(2, w), math.max(2, h))
+            d.Position = UDim2.fromOffset(x - w/2, y - h/2)
+            d.BackgroundColor3 = color
+            d.BackgroundTransparency = transparency or 0.25
+            d.BorderSizePixel = 0
+            d.ZIndex = z or 2
+            d.Parent = dotsFolder
+            Instance.new("UICorner", d).CornerRadius = UDim.new(0, 2)
+        end
+
+        -- color from part
+        local function partColor(part)
+            local ok, c = pcall(function() return part.Color end)
+            if ok and typeof(c) == "Color3" then
+                -- slightly boost saturation for visibility on dark map
+                local h, s, v = Color3.toHSV(c)
+                return Color3.fromHSV(h, math.clamp(s * 1.15, 0, 1), math.clamp(v * 1.1, 0.25, 1))
+            end
+            return Color3.fromRGB(90, 110, 140)
+        end
+
+        local MAX_PARTS = 55 -- hard cap = no lag
+        local PART_SCAN_STEP = 1
+
+        local function updateMinimap()
+            if not mapEnabled or not mapFrame.Parent then return end
+            local char = player.Character
+            local root = char and char:FindFirstChild("HumanoidRootPart")
+            if not root then
+                statusLbl.Text = "Karakter bekleniyor..."
+                return
+            end
+            if not spawnPos then
+                spawnPos = root.Position
+            end
+
+            local origin = root.Position
+            local look = root.CFrame.LookVector
+            local yaw = math.atan2(look.X, look.Z)
+            local scale = (MAP_SIZE * 0.5) / RANGE
+
+            clearDots()
+
+            -- ===== ENVIRONMENT (nearby BaseParts) =====
+            local partsDrawn = 0
+            local regionOk = false
+
+            -- Prefer spatial query (fast)
+            if typeof(workspace.GetPartBoundsInRadius) == "function" then
+                local ok, parts = pcall(function()
+                    local params = OverlapParams.new()
+                    params.FilterType = Enum.RaycastFilterType.Exclude
+                    local exclude = {}
+                    if char then table.insert(exclude, char) end
+                    params.FilterDescendantsInstances = exclude
+                    params.MaxParts = MAX_PARTS
+                    return workspace:GetPartBoundsInRadius(origin, RANGE, params)
+                end)
+                if ok and type(parts) == "table" then
+                    regionOk = true
+                    for _, part in ipairs(parts) do
+                        if partsDrawn >= MAX_PARTS then break end
+                        if part:IsA("BasePart") and part.Transparency < 0.95 and part.Size.Magnitude > 1.2 then
+                            local x, y = worldToMap(part.Position, origin, yaw)
+                            local sx = math.clamp(part.Size.X * scale * 0.55, 2, 28)
+                            local sz = math.clamp(part.Size.Z * scale * 0.55, 2, 28)
+                            makeBox(partColor(part), x, y, sx, sz, 2, 0.2)
+                            partsDrawn = partsDrawn + 1
+                        end
+                    end
+                end
+            end
+
+            -- Fallback: sparse descendant scan near player (still capped)
+            if not regionOk then
+                local scanned = 0
+                for _, inst in ipairs(workspace:GetDescendants()) do
+                    if partsDrawn >= MAX_PARTS then break end
+                    if inst:IsA("BasePart") and inst.Transparency < 0.9 then
+                        scanned = scanned + 1
+                        if scanned % 3 ~= 0 then -- skip 2/3 for speed
+                            -- continue
+                        else
+                            local dist = (inst.Position - origin).Magnitude
+                            if dist <= RANGE and inst.Size.Magnitude > 2 then
+                                local inChar = char and inst:IsDescendantOf(char)
+                                if not inChar then
+                                    local x, y = worldToMap(inst.Position, origin, yaw)
+                                    local sx = math.clamp(inst.Size.X * scale * 0.5, 2, 24)
+                                    local sz = math.clamp(inst.Size.Z * scale * 0.5, 2, 24)
+                                    makeBox(partColor(inst), x, y, sx, sz, 2, 0.25)
+                                    partsDrawn = partsDrawn + 1
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+
+            -- ===== PLAYERS =====
+            local pcount = 0
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= player and plr.Character then
+                    local pr = plr.Character:FindFirstChild("HumanoidRootPart")
+                    if pr then
+                        local dist = (pr.Position - origin).Magnitude
+                        if dist <= RANGE * 1.15 then
+                            local x, y = worldToMap(pr.Position, origin, yaw)
+                            makeDot(Color3.fromRGB(255, 70, 70), x, y, 8, 5)
+                            pcount = pcount + 1
+                        end
+                    end
+                end
+            end
+
+            -- ===== WAYPOINTS =====
+            for _, wp in ipairs(ACC_Waypoints) do
+                local dist = (wp.Position - origin).Magnitude
+                if dist <= RANGE * 1.4 then
+                    local x, y = worldToMap(wp.Position, origin, yaw)
+                    makeDot(Color3.fromRGB(200, 90, 255), x, y, 10, 5)
+                end
+            end
+
+            -- ===== SPAWN =====
+            if spawnPos then
+                local dist = (spawnPos - origin).Magnitude
+                if dist <= RANGE * 1.3 then
+                    local x, y = worldToMap(spawnPos, origin, yaw)
+                    makeDot(Color3.fromRGB(70, 200, 255), x, y, 9, 4)
+                end
+            end
+
+            statusLbl.Text = string.format("Obje: %d  |  Oyuncu: %d  |  WP: %d  |  R: %dm", partsDrawn, pcount, #ACC_Waypoints, RANGE)
+        end
+
+        -- low frequency loop = zero lag
+        task.spawn(function()
+            while mapFrame and mapFrame.Parent do
+                if mapEnabled and tabMinimap and tabMinimap.Visible then
+                    pcall(updateMinimap)
+                end
+                task.wait(UPDATE_RATE)
+            end
+        end)
+
+        AddToggle(tabMinimap, "Minimap Aktif", true, function(state)
+            mapEnabled = state
+            mapFrame.Visible = state
+        end)
+
+        AddSlider(tabMinimap, "Görüş Mesafesi (stud)", 60, 400, RANGE, function(v)
+            RANGE = math.clamp(tonumber(v) or 180, 60, 400)
+        end)
+
+        AddButton(tabMinimap, "Spawn'ı Sıfırla (mevcut konum)", function()
+            local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+            if root then
+                spawnPos = root.Position
+                if type(notify) == "function" then notify("MINIMAP", "Spawn noktası güncellendi") end
+            end
+        end)
+
+        AddLabel(tabMinimap, "WAYPOINT", false)
+        AddLabel(tabMinimap, "Mor beam + billboard ile haritada işaretlenir", true)
+
+        local wpNameBox = Instance.new("TextBox")
+        wpNameBox.Size = UDim2.new(1, -16, 0, 32)
+        wpNameBox.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+        wpNameBox.BorderSizePixel = 0
+        wpNameBox.Font = Enum.Font.Gotham
+        wpNameBox.PlaceholderText = "Waypoint ismi..."
+        wpNameBox.Text = ""
+        wpNameBox.TextColor3 = Color3.fromRGB(230, 230, 235)
+        wpNameBox.PlaceholderColor3 = Color3.fromRGB(120, 120, 130)
+        wpNameBox.TextSize = 13
+        wpNameBox.ClearTextOnFocus = false
+        wpNameBox.Parent = tabMinimap
+        Instance.new("UICorner", wpNameBox).CornerRadius = UDim.new(0, 8)
+
+        AddButton(tabMinimap, "Waypoint Ekle (mevcut konum)", function()
+            local name = wpNameBox.Text
+            if name == "" then name = "wp" .. tostring(#ACC_Waypoints + 1) end
+            ACC_SetWaypoint(name)
+            wpNameBox.Text = ""
+        end)
+
+        AddButton(tabMinimap, "Tüm Waypointleri Temizle", function()
+            ACC_RemoveWaypoint("all")
+            if type(notify) == "function" then notify("WAYPOINT", "Hepsi silindi") end
+        end)
+    end
+
+    -- ========== HELP UI ==========
+    local function ACC_ShowHelpUI()
+        local existing = player.PlayerGui:FindFirstChild("ACC_HelpUI") or (game:GetService("CoreGui"):FindFirstChild("ACC_HelpUI"))
+        if existing then existing:Destroy() end
+
+        local gui = Instance.new("ScreenGui")
+        gui.Name = "ACC_HelpUI"
+        gui.ResetOnSpawn = false
+        gui.IgnoreGuiInset = true
+        gui.DisplayOrder = 200000
+        pcall(function() gui.Parent = game:GetService("CoreGui") end)
+        if not gui.Parent then gui.Parent = player:WaitForChild("PlayerGui") end
+
+        local bg = Instance.new("Frame")
+        bg.Size = UDim2.fromScale(1, 1)
+        bg.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+        bg.BackgroundTransparency = 0.45
+        bg.BorderSizePixel = 0
+        bg.Parent = gui
+
+        local panel = Instance.new("Frame")
+        panel.Size = UDim2.fromOffset(520, 480)
+        panel.Position = UDim2.new(0.5, -260, 0.5, -240)
+        panel.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+        panel.BorderSizePixel = 0
+        panel.Parent = bg
+        Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 14)
+        local ps = Instance.new("UIStroke", panel)
+        ps.Color = Color3.fromRGB(100, 110, 150)
+        ps.Thickness = 1.2
+
+        local title = Instance.new("TextLabel")
+        title.Size = UDim2.new(1, -50, 0, 40)
+        title.Position = UDim2.fromOffset(18, 8)
+        title.BackgroundTransparency = 1
+        title.Font = Enum.Font.GothamBold
+        title.Text = "ACC IY  •  KOMUT LİSTESİ"
+        title.TextColor3 = Color3.fromRGB(235, 235, 245)
+        title.TextSize = 16
+        title.TextXAlignment = Enum.TextXAlignment.Left
+        title.Parent = panel
+
+        local close = Instance.new("TextButton")
+        close.Size = UDim2.fromOffset(32, 32)
+        close.Position = UDim2.new(1, -40, 0, 10)
+        close.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+        close.Text = "X"
+        close.TextColor3 = Color3.fromRGB(230, 230, 230)
+        close.Font = Enum.Font.GothamBold
+        close.TextSize = 14
+        close.Parent = panel
+        Instance.new("UICorner", close).CornerRadius = UDim.new(0, 8)
+        close.MouseButton1Click:Connect(function() gui:Destroy() end)
+
+        local scroll = Instance.new("ScrollingFrame")
+        scroll.Size = UDim2.new(1, -24, 1, -60)
+        scroll.Position = UDim2.fromOffset(12, 48)
+        scroll.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
+        scroll.BorderSizePixel = 0
+        scroll.ScrollBarThickness = 4
+        scroll.ScrollBarImageColor3 = Color3.fromRGB(120, 130, 180)
+        scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+        scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+        scroll.Parent = panel
+        Instance.new("UICorner", scroll).CornerRadius = UDim.new(0, 8)
+
+        local list = Instance.new("UIListLayout")
+        list.Padding = UDim.new(0, 4)
+        list.SortOrder = Enum.SortOrder.LayoutOrder
+        list.Parent = scroll
+
+        local pad = Instance.new("UIPadding")
+        pad.PaddingTop = UDim.new(0, 8)
+        pad.PaddingBottom = UDim.new(0, 8)
+        pad.PaddingLeft = UDim.new(0, 8)
+        pad.PaddingRight = UDim.new(0, 8)
+        pad.Parent = scroll
+
+        local commands = {
+            {"to / goto", "Oyuncuya ışınlan"},
+            {"view / unview", "Oyuncuyu izle / bırak"},
+            {"locate / unlocate", "Konum işareti"},
+            {"loopgoto / unloopgoto", "Sürekli takip"},
+            {"speed / ws / loopspeed", "Yürüme hızı"},
+            {"jp / jumppower / loopjp", "Zıplama gücü"},
+            {"fly / yaw / unfly", "Uçuş"},
+            {"noclip / clip", "Duvarlardan geç"},
+            {"freeze / unfreeze", "Dondur / çöz"},
+            {"kill / bring / tp", "Öldür / getir / ışınla"},
+            {"fling / spin / unspin", "Fırlat / döndür"},
+            {"bang / carpet / headsit", "Animasyon komutları"},
+            {"tools / notools / grabtools", "Araç yönetimi"},
+            {"naked / creeper / split", "Karakter"},
+            {"fullbright / nofog / day / night", "Aydınlatma"},
+            {"chat / spam / whisper", "Sohbet"},
+            {"rejoin / reset / coords", "Yardımcılar"},
+            {"xray / walltp / stareat", "Görüş"},
+            {"setwaypoint / waypoint", "Waypoint koy (mor beam)"},
+            {"gotowaypoint / delwaypoint", "Waypoint'e git / sil"},
+            {"waypoints", "Tüm waypoint listesi"},
+            {"help", "Bu menüyü açar"},
+        }
+
+        for i, row in ipairs(commands) do
+            local item = Instance.new("Frame")
+            item.Size = UDim2.new(1, -4, 0, 36)
+            item.BackgroundColor3 = (i % 2 == 0) and Color3.fromRGB(24, 24, 30) or Color3.fromRGB(28, 28, 34)
+            item.BorderSizePixel = 0
+            item.LayoutOrder = i
+            item.Parent = scroll
+            Instance.new("UICorner", item).CornerRadius = UDim.new(0, 6)
+
+            local cmd = Instance.new("TextLabel")
+            cmd.Size = UDim2.new(0.45, 0, 1, 0)
+            cmd.Position = UDim2.fromOffset(10, 0)
+            cmd.BackgroundTransparency = 1
+            cmd.Font = Enum.Font.GothamBold
+            cmd.Text = row[1]
+            cmd.TextColor3 = Color3.fromRGB(180, 200, 255)
+            cmd.TextSize = 12
+            cmd.TextXAlignment = Enum.TextXAlignment.Left
+            cmd.Parent = item
+
+            local desc = Instance.new("TextLabel")
+            desc.Size = UDim2.new(0.52, -10, 1, 0)
+            desc.Position = UDim2.new(0.45, 0, 0, 0)
+            desc.BackgroundTransparency = 1
+            desc.Font = Enum.Font.Gotham
+            desc.Text = row[2]
+            desc.TextColor3 = Color3.fromRGB(170, 170, 180)
+            desc.TextSize = 11
+            desc.TextXAlignment = Enum.TextXAlignment.Left
+            desc.Parent = item
+        end
+
+        bg.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                -- click outside to close optional
+            end
+        end)
+    end
+
+    -- Expose help UI and waypoint commands into the IY command table if it exists later
+    _G.ACC_ShowHelpUI = ACC_ShowHelpUI
+    _G.ACC_SetWaypoint = ACC_SetWaypoint
+    _G.ACC_RemoveWaypoint = ACC_RemoveWaypoint
+    _G.ACC_GotoWaypoint = ACC_GotoWaypoint
+end
+
+
 -- ACC GRAPHITE REDESIGN + CHAT COMMAND BAR + CTRL/R REJOIN
 -- Visual-only skinning: existing tabs and feature callbacks remain.
 ----------------------------------------------------------------
@@ -15934,153 +16882,1366 @@ do
         ACC_LocateTarget = nil
     end
 
+
+
+    ----------------------------------------------------------------
+    -- FULL INFINITE YIELD COMMAND SYSTEM (ACC INTEGRATED) v2
+    -- Neredeyse tüm IY komutları + alias'lar + aynı işlevler
+    ----------------------------------------------------------------
+
+    local ACC_IY = {}
+    ACC_IY.cmds = {}
+    ACC_IY.aliases = {}
+    ACC_IY.loops = {}
+    ACC_IY.states = {}
+    ACC_IY.waypoints = {}
+    ACC_IY.spamming = false
+    ACC_IY.pmspamming = {}
+    ACC_IY.flinging = false
+    ACC_IY.tpwalking = false
+    ACC_IY.loopgoto = nil
+    ACC_IY.headSit = nil
+    ACC_IY.bangLoop = nil
+    ACC_IY.carpetLoop = nil
+    ACC_IY.spinhats = nil
+    ACC_IY.walltpTouch = nil
+    ACC_IY.grabtoolsFunc = nil
+    ACC_IY.specifictoolremoval = {}
+    ACC_IY.freezingua = nil
+    ACC_IY.frozenParts = {}
+    ACC_IY.autoKeyPressing = false
+    ACC_IY.stareLoop = nil
+    ACC_IY.brightLoop = nil
+    ACC_IY.PromptButtonHoldBegan = nil
+
+    local function ACC_getRoot(char)
+        if not char then return nil end
+        return char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso")
+    end
+
+    local function ACC_getPlayer(query, speaker)
+        query = tostring(query or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+        local list = {}
+        if query == "" or query == "me" or query == "localplayer" then
+            table.insert(list, speaker)
+            return list
+        end
+        if query == "all" then
+            for _, p in ipairs(Players:GetPlayers()) do table.insert(list, p) end
+            return list
+        end
+        if query == "others" then
+            for _, p in ipairs(Players:GetPlayers()) do
+                if p ~= speaker then table.insert(list, p) end
+            end
+            return list
+        end
+        if query == "random" then
+            local pls = Players:GetPlayers()
+            if #pls > 0 then table.insert(list, pls[math.random(1, #pls)]) end
+            return list
+        end
+        for _, p in ipairs(Players:GetPlayers()) do
+            local n, d = p.Name:lower(), (p.DisplayName or ""):lower()
+            if n == query or d == query or n:sub(1, #query) == query or d:sub(1, #query) == query or n:find(query, 1, true) or d:find(query, 1, true) then
+                table.insert(list, p)
+            end
+        end
+        return list
+    end
+
+    local function ACC_isNumber(s)
+        return tonumber(s) ~= nil or s == "inf"
+    end
+
+    local function ACC_notify(t, m)
+        if type(notify) == "function" then
+            pcall(notify, tostring(t), tostring(m))
+        else
+            print("[ACC IY]", t, m)
+        end
+    end
+
+    local function ACC_getstring(args, start)
+        return table.concat(args, " ", start or 1)
+    end
+
+    local function ACC_r15(plr)
+        local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+        return hum and hum.RigType == Enum.HumanoidRigType.R15
+    end
+
+    local function ACC_tools(plr)
+        local bp = plr:FindFirstChildOfClass("Backpack")
+        return (bp and bp:FindFirstChildOfClass("Tool")) or (plr.Character and plr.Character:FindFirstChildOfClass("Tool"))
+    end
+
+    local function ACC_toClipboard(str)
+        local clip = setclipboard or toclipboard or set_clipboard or (Clipboard and Clipboard.set)
+        if clip then
+            pcall(clip, str)
+            ACC_notify("Clipboard", "Kopyalandı")
+        else
+            ACC_notify("Clipboard", "Desteklenmiyor")
+        end
+    end
+
+    local function ACC_addcmd(name, aliases, func)
+        name = name:lower()
+        ACC_IY.cmds[name] = func
+        if type(aliases) == "table" then
+            for _, a in ipairs(aliases) do
+                ACC_IY.aliases[tostring(a):lower()] = name
+            end
+        end
+    end
+
+    -- ===================== TELEPORT / MOVEMENT =====================
+    ACC_addcmd("to", {"goto", "teleportto", "gotop", "tpto"}, function(args, speaker)
+        local targets = ACC_getPlayer(args[1], speaker)
+        local myRoot = ACC_getRoot(speaker.Character)
+        for _, t in ipairs(targets) do
+            local tr = ACC_getRoot(t.Character)
+            if myRoot and tr then
+                if speaker.Character:FindFirstChildOfClass("Humanoid") and speaker.Character:FindFirstChildOfClass("Humanoid").SeatPart then
+                    speaker.Character:FindFirstChildOfClass("Humanoid").Sit = false
+                    task.wait(0.1)
+                end
+                myRoot.CFrame = tr.CFrame * CFrame.new(0, 0, 3)
+                ACC_notify("TO", t.Name)
+            end
+        end
+    end)
+
+    ACC_addcmd("view", {"spectate", "watch", "lookat"}, function(args, speaker)
+        if not args[1] or args[1]:lower() == "off" or args[1]:lower() == "unview" then
+            clearACCView()
+            ACC_notify("VIEW", "Kapatıldı")
+            return
+        end
+        local targets = ACC_getPlayer(args[1], speaker)
+        for _, t in ipairs(targets) do
+            local hum = t.Character and t.Character:FindFirstChildOfClass("Humanoid")
+            if hum then
+                if not ACC_ViewingPlayer then
+                    ACC_PreviousCameraSubject = workspace.CurrentCamera.CameraSubject
+                end
+                ACC_ViewingPlayer = t
+                workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+                workspace.CurrentCamera.CameraSubject = hum
+                ACC_notify("VIEW", t.Name .. " | view off")
+            end
+        end
+    end)
+
+    ACC_addcmd("unview", {"noview"}, function(args, speaker)
+        clearACCView()
+        ACC_notify("VIEW", "Kapatıldı")
+    end)
+
+    ACC_addcmd("locate", {"find", "mark", "tracker"}, function(args, speaker)
+        if not args[1] or args[1]:lower() == "off" then
+            clearACCLocate()
+            ACC_notify("LOCATE", "Kaldırıldı")
+            return
+        end
+        local targets = ACC_getPlayer(args[1], speaker)
+        for _, t in ipairs(targets) do
+            local tr = ACC_getRoot(t.Character)
+            if not tr then ACC_notify("LOCATE", "Karakter yok") return end
+            clearACCLocate()
+            ACC_LocateTarget = t
+            local bill = Instance.new("BillboardGui")
+            bill.Name = "ACC_LocateMarker"
+            bill.Size = UDim2.fromOffset(200, 36)
+            bill.StudsOffset = Vector3.new(0, 3.5, 0)
+            bill.AlwaysOnTop = true
+            bill.Adornee = tr
+            bill.Parent = player:WaitForChild("PlayerGui")
+            ACC_LocateBillboard = bill
+            local lab = Instance.new("TextLabel")
+            lab.Size = UDim2.fromScale(1, 1)
+            lab.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+            lab.BackgroundTransparency = 0.1
+            lab.BorderSizePixel = 0
+            lab.Font = Enum.Font.GothamBold
+            lab.TextColor3 = Color3.fromRGB(230, 230, 230)
+            lab.TextSize = 11
+            lab.Text = "LOCATING / " .. t.Name
+            lab.Parent = bill
+            Instance.new("UICorner", lab).CornerRadius = UDim.new(0, 7)
+            ACC_LocateConnection = RunService.RenderStepped:Connect(function()
+                local root = t.Character and ACC_getRoot(t.Character)
+                if not root or not bill.Parent then clearACCLocate() return end
+                bill.Adornee = root
+                local my = ACC_getRoot(speaker.Character)
+                local dist = my and math.floor((my.Position - root.Position).Magnitude) or 0
+                lab.Text = "LOCATING / " .. t.Name .. " / " .. dist .. "m"
+            end)
+            ACC_notify("LOCATE", t.Name)
+        end
+    end)
+
+    ACC_addcmd("unlocate", {"nolocate"}, function(args, speaker)
+        clearACCLocate()
+        ACC_notify("LOCATE", "Kaldırıldı")
+    end)
+
+    ACC_addcmd("loopgoto", {}, function(args, speaker)
+        local targets = ACC_getPlayer(args[1], speaker)
+        local dist = tonumber(args[2]) or 3
+        local delay = tonumber(args[3]) or 0
+        for _, t in ipairs(targets) do
+            ACC_IY.loopgoto = t
+            if speaker.Character:FindFirstChildOfClass("Humanoid") and speaker.Character:FindFirstChildOfClass("Humanoid").SeatPart then
+                speaker.Character:FindFirstChildOfClass("Humanoid").Sit = false
+                task.wait(0.1)
+            end
+            task.spawn(function()
+                while ACC_IY.loopgoto == t do
+                    if t.Character and ACC_getRoot(t.Character) and ACC_getRoot(speaker.Character) then
+                        ACC_getRoot(speaker.Character).CFrame = ACC_getRoot(t.Character).CFrame + Vector3.new(dist, 1, 0)
+                    else
+                        ACC_IY.loopgoto = nil
+                        break
+                    end
+                    task.wait(delay)
+                end
+            end)
+        end
+    end)
+
+    ACC_addcmd("unloopgoto", {"noloopgoto"}, function(args, speaker)
+        ACC_IY.loopgoto = nil
+    end)
+
+    ACC_addcmd("walktopos", {"walktoposition"}, function(args, speaker)
+        local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            if hum.SeatPart then hum.Sit = false task.wait(0.1) end
+            hum.WalkToPoint = Vector3.new(tonumber(args[1]) or 0, tonumber(args[2]) or 0, tonumber(args[3]) or 0)
+        end
+    end)
+
+    ACC_addcmd("tpwalk", {"teleportwalk"}, function(args, speaker)
+        ACC_IY.tpwalking = true
+        local mult = tonumber(args[1]) or 1
+        task.spawn(function()
+            while ACC_IY.tpwalking do
+                local char = speaker.Character
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                if char and hum and hum.MoveDirection.Magnitude > 0 then
+                    char:TranslateBy(hum.MoveDirection * mult * RunService.Heartbeat:Wait() * 10)
+                else
+                    RunService.Heartbeat:Wait()
+                end
+            end
+        end)
+        ACC_notify("TPWALK", "Aktif")
+    end)
+
+    ACC_addcmd("untpwalk", {"unteleportwalk"}, function(args, speaker)
+        ACC_IY.tpwalking = false
+        ACC_notify("TPWALK", "Kapalı")
+    end)
+
+    -- ===================== SPEED / JUMP =====================
+    ACC_addcmd("speed", {"ws", "walkspeed"}, function(args, speaker)
+        local val = tonumber(args[1]) or tonumber(args[2]) or 16
+        local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            hum.WalkSpeed = math.clamp(val, 0, 1000)
+            ACC_notify("SPEED", tostring(hum.WalkSpeed))
+        end
+    end)
+
+    ACC_addcmd("loopspeed", {"loopws"}, function(args, speaker)
+        local val = tonumber(args[1]) or tonumber(args[2]) or 16
+        if ACC_IY.loops.speed then ACC_IY.loops.speed:Disconnect() end
+        local function apply()
+            local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
+            if hum then hum.WalkSpeed = val end
+        end
+        apply()
+        ACC_IY.loops.speed = RunService.Heartbeat:Connect(apply)
+        if ACC_IY.loops.speedCA then ACC_IY.loops.speedCA:Disconnect() end
+        ACC_IY.loops.speedCA = speaker.CharacterAdded:Connect(function(c)
+            c:WaitForChild("Humanoid")
+            apply()
+        end)
+        ACC_notify("LOOPSPEED", tostring(val))
+    end)
+
+    ACC_addcmd("unloopspeed", {"unloopws"}, function(args, speaker)
+        if ACC_IY.loops.speed then ACC_IY.loops.speed:Disconnect() ACC_IY.loops.speed = nil end
+        if ACC_IY.loops.speedCA then ACC_IY.loops.speedCA:Disconnect() ACC_IY.loops.speedCA = nil end
+        ACC_notify("LOOPSPEED", "Kapalı")
+    end)
+
+    ACC_addcmd("spoofspeed", {"spoofws", "spoofwalkspeed"}, function(args, speaker)
+        local val = tonumber(args[1])
+        if not val then return end
+        if not hookmetamethod then
+            ACC_notify("SPOOF", "hookmetamethod yok")
+            return
+        end
+        local char = speaker.Character
+        local setspeed
+        local oldIndex
+        oldIndex = hookmetamethod(game, "__index", function(self, key)
+            local k = tostring(key):gsub("%z", "")
+            if (k == "WalkSpeed" or k == "walkSpeed") and self:IsA("Humanoid") and self:IsDescendantOf(char) and not checkcaller() then
+                return setspeed or val
+            end
+            return oldIndex(self, key)
+        end)
+        local oldNew
+        oldNew = hookmetamethod(game, "__newindex", function(self, key, value)
+            local k = tostring(key):gsub("%z", "")
+            if (k == "WalkSpeed" or k == "walkSpeed") and self:IsA("Humanoid") and self:IsDescendantOf(char) and not checkcaller() then
+                setspeed = tonumber(value)
+                return
+            end
+            return oldNew(self, key, value)
+        end)
+        ACC_notify("SPOOFSPEED", tostring(val))
+    end)
+
+    ACC_addcmd("jumppower", {"jp", "jump", "jpower"}, function(args, speaker)
+        local val = tonumber(args[1]) or 50
+        local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            hum.UseJumpPower = true
+            hum.JumpPower = math.clamp(val, 0, 500)
+            ACC_notify("JUMP", tostring(hum.JumpPower))
+        end
+    end)
+
+    ACC_addcmd("loopjumppower", {"loopjp", "loopjpower"}, function(args, speaker)
+        local val = tonumber(args[1]) or 50
+        if ACC_IY.loops.jp then ACC_IY.loops.jp:Disconnect() end
+        local function apply()
+            local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
+            if hum then
+                if hum.UseJumpPower then hum.JumpPower = val else hum.JumpHeight = val end
+            end
+        end
+        apply()
+        ACC_IY.loops.jp = RunService.Heartbeat:Connect(apply)
+        ACC_notify("LOOPJP", tostring(val))
+    end)
+
+    ACC_addcmd("unloopjumppower", {"unloopjp", "unloopjpower"}, function(args, speaker)
+        if ACC_IY.loops.jp then ACC_IY.loops.jp:Disconnect() ACC_IY.loops.jp = nil end
+        local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            if hum.UseJumpPower then hum.JumpPower = 50 else hum.JumpHeight = 7.2 end
+        end
+    end)
+
+    ACC_addcmd("spoofjumppower", {"spoofjp"}, function(args, speaker)
+        local val = tonumber(args[1])
+        if not val or not hookmetamethod then ACC_notify("SPOOF", "Desteklenmiyor") return end
+        local char = speaker.Character
+        local setpower
+        local oldIndex = hookmetamethod(game, "__index", function(self, key)
+            local k = tostring(key):gsub("%z", "")
+            if (k == "JumpPower" or k == "jumpPower") and self:IsA("Humanoid") and self:IsDescendantOf(char) and not checkcaller() then
+                return setpower or val
+            end
+            return oldIndex(self, key)
+        end)
+        local oldNew = hookmetamethod(game, "__newindex", function(self, key, value)
+            local k = tostring(key):gsub("%z", "")
+            if (k == "JumpPower" or k == "jumpPower") and self:IsA("Humanoid") and self:IsDescendantOf(char) and not checkcaller() then
+                setpower = tonumber(value)
+                return
+            end
+            return oldNew(self, key, value)
+        end)
+        ACC_notify("SPOOFJP", tostring(val))
+    end)
+
+    -- ===================== FLY =====================
+    ACC_addcmd("fly", {"yaw", "yawfly", "yaw-fly"}, function(args, speaker)
+        if type(runFly) == "function" then
+            local ok, err = pcall(runFly)
+            ACC_notify("FLY", ok and "Başlatıldı" or tostring(err))
+        else
+            local root = ACC_getRoot(speaker.Character)
+            if not root then return end
+            if ACC_IY.states.flyBV then ACC_IY.states.flyBV:Destroy() end
+            if ACC_IY.states.flyBG then ACC_IY.states.flyBG:Destroy() end
+            local bv = Instance.new("BodyVelocity")
+            bv.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+            bv.Velocity = Vector3.zero
+            bv.Parent = root
+            ACC_IY.states.flyBV = bv
+            local bg = Instance.new("BodyGyro")
+            bg.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+            bg.P = 9e4
+            bg.Parent = root
+            ACC_IY.states.flyBG = bg
+            ACC_IY.states.flying = true
+            ACC_notify("FLY", "Basic fly")
+        end
+    end)
+
+    ACC_addcmd("unfly", {"nofly"}, function(args, speaker)
+        ACC_IY.states.flying = false
+        if ACC_IY.states.flyBV then ACC_IY.states.flyBV:Destroy() ACC_IY.states.flyBV = nil end
+        if ACC_IY.states.flyBG then ACC_IY.states.flyBG:Destroy() ACC_IY.states.flyBG = nil end
+        local root = ACC_getRoot(speaker.Character)
+        if root then
+            for _, v in ipairs(root:GetChildren()) do
+                if v:IsA("BodyVelocity") or v:IsA("BodyGyro") or v:IsA("BodyAngularVelocity") then
+                    if v.Name ~= "ACC_Spin" and v.Name ~= "ACC_Fling" then v:Destroy() end
+                end
+            end
+        end
+        ACC_notify("FLY", "Kapalı")
+    end)
+
+    -- ===================== NOCLIP / COLLISION =====================
+    ACC_addcmd("noclip", {}, function(args, speaker)
+        if ACC_IY.loops.noclip then ACC_IY.loops.noclip:Disconnect() end
+        ACC_IY.loops.noclip = RunService.Stepped:Connect(function()
+            local char = speaker.Character
+            if char then
+                for _, p in ipairs(char:GetDescendants()) do
+                    if p:IsA("BasePart") then p.CanCollide = false end
+                end
+            end
+        end)
+        ACC_notify("NOCLIP", "Aktif")
+    end)
+
+    ACC_addcmd("clip", {"unnoclip", "noclipoff"}, function(args, speaker)
+        if ACC_IY.loops.noclip then ACC_IY.loops.noclip:Disconnect() ACC_IY.loops.noclip = nil end
+        local char = speaker.Character
+        if char then
+            for _, p in ipairs(char:GetDescendants()) do
+                if p:IsA("BasePart") then p.CanCollide = true end
+            end
+        end
+        ACC_notify("NOCLIP", "Kapalı")
+    end)
+
+    -- ===================== FREEZE =====================
+    ACC_addcmd("freeze", {"anchor"}, function(args, speaker)
+        local targets = ACC_getPlayer(args[1] or "me", speaker)
+        for _, t in ipairs(targets) do
+            local root = ACC_getRoot(t.Character)
+            if root then root.Anchored = true end
+            if t.Character then
+                for _, p in ipairs(t.Character:GetDescendants()) do
+                    if p:IsA("BasePart") then p.Anchored = true end
+                end
+            end
+        end
+        ACC_notify("FREEZE", "Uygulandı")
+    end)
+
+    ACC_addcmd("unfreeze", {"thaw", "unanchor"}, function(args, speaker)
+        local targets = ACC_getPlayer(args[1] or "me", speaker)
+        for _, t in ipairs(targets) do
+            if t.Character then
+                for _, p in ipairs(t.Character:GetDescendants()) do
+                    if p:IsA("BasePart") then p.Anchored = false end
+                end
+            end
+        end
+        ACC_notify("FREEZE", "Kaldırıldı")
+    end)
+
+    ACC_addcmd("freezeunanchored", {"freezeua"}, function(args, speaker)
+        local bad = {Head=true, UpperTorso=true, LowerTorso=true, RightUpperArm=true, LeftUpperArm=true, RightLowerArm=true, LeftLowerArm=true, RightHand=true, LeftHand=true, RightUpperLeg=true, LeftUpperLeg=true, RightLowerLeg=true, LeftLowerLeg=true, RightFoot=true, LeftFoot=true, Torso=true, ["Right Arm"]=true, ["Left Arm"]=true, ["Right Leg"]=true, ["Left Leg"]=true, HumanoidRootPart=true}
+        local function freeze(v)
+            if v:IsA("BasePart") and not v.Anchored and not bad[v.Name] and not (speaker.Character and v:IsDescendantOf(speaker.Character)) then
+                for _, c in ipairs(v:GetChildren()) do
+                    if c:IsA("BodyPosition") or c:IsA("BodyGyro") then c:Destroy() end
+                end
+                local bp = Instance.new("BodyPosition")
+                bp.Position = v.Position
+                bp.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+                bp.Parent = v
+                local bg = Instance.new("BodyGyro")
+                bg.CFrame = v.CFrame
+                bg.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+                bg.Parent = v
+                table.insert(ACC_IY.frozenParts, v)
+            end
+        end
+        for _, v in ipairs(workspace:GetDescendants()) do freeze(v) end
+        if ACC_IY.freezingua then ACC_IY.freezingua:Disconnect() end
+        ACC_IY.freezingua = workspace.DescendantAdded:Connect(freeze)
+        ACC_notify("FREEZEUA", "Aktif")
+    end)
+
+    ACC_addcmd("thawunanchored", {"thawua", "unfreezeunanchored", "unfreezeua"}, function(args, speaker)
+        if ACC_IY.freezingua then ACC_IY.freezingua:Disconnect() ACC_IY.freezingua = nil end
+        for _, v in ipairs(ACC_IY.frozenParts) do
+            if v and v.Parent then
+                for _, c in ipairs(v:GetChildren()) do
+                    if c:IsA("BodyPosition") or c:IsA("BodyGyro") then c:Destroy() end
+                end
+            end
+        end
+        ACC_IY.frozenParts = {}
+        ACC_notify("FREEZEUA", "Kapalı")
+    end)
+
+    -- ===================== COMBAT / FE =====================
+    ACC_addcmd("kill", {"fekill"}, function(args, speaker)
+        local targets = ACC_getPlayer(args[1], speaker)
+        for _, t in ipairs(targets) do
+            local hum = t.Character and t.Character:FindFirstChildOfClass("Humanoid")
+            if hum then hum.Health = 0 end
+        end
+    end)
+
+    ACC_addcmd("bring", {"febring"}, function(args, speaker)
+        local targets = ACC_getPlayer(args[1], speaker)
+        local my = ACC_getRoot(speaker.Character)
+        for _, t in ipairs(targets) do
+            local tr = ACC_getRoot(t.Character)
+            if my and tr then tr.CFrame = my.CFrame * CFrame.new(0, 0, -4) end
+        end
+    end)
+
+    ACC_addcmd("tp", {"teleport"}, function(args, speaker)
+        local a = ACC_getPlayer(args[1], speaker)
+        local b = ACC_getPlayer(args[2], speaker)
+        if #a > 0 and #b > 0 then
+            local r1 = ACC_getRoot(a[1].Character)
+            local r2 = ACC_getRoot(b[1].Character)
+            if r1 and r2 then
+                if speaker.Character:FindFirstChildOfClass("Humanoid") and speaker.Character:FindFirstChildOfClass("Humanoid").SeatPart then
+                    speaker.Character:FindFirstChildOfClass("Humanoid").Sit = false
+                    task.wait(0.1)
+                end
+                r1.CFrame = r2.CFrame
+            end
+        end
+    end)
+
+    ACC_addcmd("fling", {}, function(args, speaker)
+        ACC_IY.flinging = true
+        local char = speaker.Character
+        if not char then return end
+        for _, p in ipairs(char:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CustomPhysicalProperties = PhysicalProperties.new(math.huge, 0.3, 0.5)
+                p.CanCollide = false
+                p.Massless = true
+            end
+        end
+        local root = ACC_getRoot(char)
+        if root then
+            local ba = Instance.new("BodyAngularVelocity")
+            ba.Name = "ACC_Fling"
+            ba.MaxTorque = Vector3.new(0, math.huge, 0)
+            ba.AngularVelocity = Vector3.new(0, 99999, 0)
+            ba.P = math.huge
+            ba.Parent = root
+            task.spawn(function()
+                while ACC_IY.flinging do
+                    ba.AngularVelocity = Vector3.new(0, 99999, 0)
+                    task.wait(0.2)
+                    ba.AngularVelocity = Vector3.zero
+                    task.wait(0.1)
+                end
+            end)
+        end
+        ACC_notify("FLING", "Aktif")
+    end)
+
+    ACC_addcmd("unfling", {"nofling"}, function(args, speaker)
+        ACC_IY.flinging = false
+        local root = ACC_getRoot(speaker.Character)
+        if root then
+            for _, v in ipairs(root:GetChildren()) do
+                if v.Name == "ACC_Fling" or v:IsA("BodyAngularVelocity") then v:Destroy() end
+            end
+        end
+        if speaker.Character then
+            for _, p in ipairs(speaker.Character:GetDescendants()) do
+                if p:IsA("BasePart") then
+                    p.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.3, 0.5)
+                    p.CanCollide = true
+                    p.Massless = false
+                end
+            end
+        end
+        ACC_notify("FLING", "Kapalı")
+    end)
+
+    ACC_addcmd("togglefling", {}, function(args, speaker)
+        if ACC_IY.flinging then
+            ACC_IY.cmds["unfling"](args, speaker)
+        else
+            ACC_IY.cmds["fling"](args, speaker)
+        end
+    end)
+
+    ACC_addcmd("spin", {}, function(args, speaker)
+        local spd = tonumber(args[1]) or 20
+        local root = ACC_getRoot(speaker.Character)
+        if not root then return end
+        for _, v in ipairs(root:GetChildren()) do
+            if v.Name == "ACC_Spin" then v:Destroy() end
+        end
+        local s = Instance.new("BodyAngularVelocity")
+        s.Name = "ACC_Spin"
+        s.MaxTorque = Vector3.new(0, math.huge, 0)
+        s.AngularVelocity = Vector3.new(0, spd, 0)
+        s.Parent = root
+        ACC_notify("SPIN", tostring(spd))
+    end)
+
+    ACC_addcmd("unspin", {}, function(args, speaker)
+        local root = ACC_getRoot(speaker.Character)
+        if root then
+            for _, v in ipairs(root:GetChildren()) do
+                if v.Name == "ACC_Spin" then v:Destroy() end
+            end
+        end
+    end)
+
+    ACC_addcmd("bang", {"rape"}, function(args, speaker)
+        local targets = ACC_getPlayer(args[1], speaker)
+        local speed = tonumber(args[2]) or 3
+        for _, t in ipairs(targets) do
+            if ACC_IY.bangLoop then ACC_IY.bangLoop:Disconnect() end
+            local anim = Instance.new("Animation")
+            anim.AnimationId = ACC_r15(speaker) and "rbxassetid://5918726674" or "rbxassetid://148840371"
+            local track = speaker.Character:FindFirstChildOfClass("Humanoid"):LoadAnimation(anim)
+            track:Play(0.1, 1, 1)
+            track:AdjustSpeed(speed)
+            ACC_IY.states.bangTrack = track
+            ACC_IY.states.bangAnim = anim
+            local offset = CFrame.new(0, 0, 1.1)
+            ACC_IY.bangLoop = RunService.Stepped:Connect(function()
+                pcall(function()
+                    local other = ACC_getRoot(t.Character) or (t.Character and (t.Character:FindFirstChild("Torso") or t.Character:FindFirstChild("UpperTorso")))
+                    local my = ACC_getRoot(speaker.Character)
+                    if other and my then
+                        my.CFrame = other.CFrame * offset
+                    end
+                end)
+            end)
+            ACC_notify("BANG", t.Name)
+        end
+    end)
+
+    ACC_addcmd("unbang", {"unrape"}, function(args, speaker)
+        if ACC_IY.bangLoop then ACC_IY.bangLoop:Disconnect() ACC_IY.bangLoop = nil end
+        if ACC_IY.states.bangTrack then ACC_IY.states.bangTrack:Stop() end
+        if ACC_IY.states.bangAnim then ACC_IY.states.bangAnim:Destroy() end
+        ACC_notify("BANG", "Durdu")
+    end)
+
+    ACC_addcmd("carpet", {}, function(args, speaker)
+        if ACC_r15(speaker) then ACC_notify("CARPET", "R6 gerekli") return end
+        local targets = ACC_getPlayer(args[1], speaker)
+        for _, t in ipairs(targets) do
+            if ACC_IY.carpetLoop then ACC_IY.carpetLoop:Disconnect() end
+            local anim = Instance.new("Animation")
+            anim.AnimationId = "rbxassetid://282574440"
+            local track = speaker.Character:FindFirstChildOfClass("Humanoid"):LoadAnimation(anim)
+            track:Play(0.1, 1, 1)
+            ACC_IY.states.carpetTrack = track
+            ACC_IY.carpetLoop = RunService.Heartbeat:Connect(function()
+                pcall(function()
+                    local tr = ACC_getRoot(t.Character)
+                    local my = ACC_getRoot(speaker.Character)
+                    if tr and my then my.CFrame = tr.CFrame end
+                end)
+            end)
+            ACC_notify("CARPET", t.Name)
+        end
+    end)
+
+    ACC_addcmd("uncarpet", {"nocarpet"}, function(args, speaker)
+        if ACC_IY.carpetLoop then ACC_IY.carpetLoop:Disconnect() ACC_IY.carpetLoop = nil end
+        if ACC_IY.states.carpetTrack then ACC_IY.states.carpetTrack:Stop() end
+    end)
+
+    ACC_addcmd("headsit", {}, function(args, speaker)
+        local targets = ACC_getPlayer(args[1], speaker)
+        for _, t in ipairs(targets) do
+            if ACC_IY.headSit then ACC_IY.headSit:Disconnect() end
+            speaker.Character:FindFirstChildOfClass("Humanoid").Sit = true
+            ACC_IY.headSit = RunService.Heartbeat:Connect(function()
+                local tr = ACC_getRoot(t.Character)
+                local my = ACC_getRoot(speaker.Character)
+                local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
+                if tr and my and hum and hum.Sit then
+                    my.CFrame = tr.CFrame * CFrame.new(0, 1.6, 0.4)
+                else
+                    if ACC_IY.headSit then ACC_IY.headSit:Disconnect() end
+                end
+            end)
+            ACC_notify("HEADSIT", t.Name)
+        end
+    end)
+
+    ACC_addcmd("unheadsit", {}, function(args, speaker)
+        if ACC_IY.headSit then ACC_IY.headSit:Disconnect() ACC_IY.headSit = nil end
+    end)
+
+    -- ===================== TOOLS =====================
+    ACC_addcmd("tools", {"gears"}, function(args, speaker)
+        local function copy(inst)
+            for _, c in ipairs(inst:GetChildren()) do
+                if c:IsA("Tool") or c:IsA("HopperBin") then
+                    c:Clone().Parent = speaker:FindFirstChildOfClass("Backpack")
+                end
+                copy(c)
+            end
+        end
+        pcall(function() copy(game:GetService("Lighting")) end)
+        pcall(function() copy(game:GetService("ReplicatedStorage")) end)
+        ACC_notify("TOOLS", "Kopyalandı")
+    end)
+
+    ACC_addcmd("notools", {"rtools", "clrtools", "removetools", "deletetools", "dtools"}, function(args, speaker)
+        local bp = speaker:FindFirstChildOfClass("Backpack")
+        if bp then
+            for _, v in ipairs(bp:GetDescendants()) do
+                if v:IsA("Tool") or v:IsA("HopperBin") then v:Destroy() end
+            end
+        end
+        if speaker.Character then
+            for _, v in ipairs(speaker.Character:GetDescendants()) do
+                if v:IsA("Tool") or v:IsA("HopperBin") then v:Destroy() end
+            end
+        end
+        ACC_notify("TOOLS", "Temizlendi")
+    end)
+
+    ACC_addcmd("equiptools", {}, function(args, speaker)
+        local bp = speaker:FindFirstChildOfClass("Backpack")
+        if bp then
+            for _, v in ipairs(bp:GetChildren()) do
+                if v:IsA("Tool") or v:IsA("HopperBin") then v.Parent = speaker.Character end
+            end
+        end
+    end)
+
+    ACC_addcmd("unequiptools", {}, function(args, speaker)
+        local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum:UnequipTools() end
+    end)
+
+    ACC_addcmd("droptools", {"droptool"}, function(args, speaker)
+        local bp = speaker:FindFirstChildOfClass("Backpack")
+        if bp then
+            for _, v in ipairs(bp:GetChildren()) do
+                if v:IsA("Tool") then v.Parent = speaker.Character end
+            end
+        end
+        task.wait()
+        if speaker.Character then
+            for _, v in ipairs(speaker.Character:GetChildren()) do
+                if v:IsA("Tool") then v.Parent = workspace end
+            end
+        end
+    end)
+
+    ACC_addcmd("grabtools", {}, function(args, speaker)
+        local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
+        if not hum then return end
+        for _, child in ipairs(workspace:GetChildren()) do
+            if child:IsA("BackpackItem") and child:FindFirstChild("Handle") then
+                hum:EquipTool(child)
+            end
+        end
+        if ACC_IY.grabtoolsFunc then ACC_IY.grabtoolsFunc:Disconnect() end
+        ACC_IY.grabtoolsFunc = workspace.ChildAdded:Connect(function(child)
+            if speaker.Character and child:IsA("BackpackItem") and child:FindFirstChild("Handle") then
+                hum:EquipTool(child)
+            end
+        end)
+        ACC_notify("GRABTOOLS", "Aktif")
+    end)
+
+    ACC_addcmd("nograbtools", {"ungrabtools"}, function(args, speaker)
+        if ACC_IY.grabtoolsFunc then ACC_IY.grabtoolsFunc:Disconnect() ACC_IY.grabtoolsFunc = nil end
+        ACC_notify("GRABTOOLS", "Kapalı")
+    end)
+
+    ACC_addcmd("copytools", {}, function(args, speaker)
+        local targets = ACC_getPlayer(args[1], speaker)
+        for _, t in ipairs(targets) do
+            local bp = t:FindFirstChildOfClass("Backpack")
+            if bp then
+                for _, v in ipairs(bp:GetChildren()) do
+                    if v:IsA("Tool") or v:IsA("HopperBin") then
+                        v:Clone().Parent = speaker:FindFirstChildOfClass("Backpack")
+                    end
+                end
+            end
+        end
+    end)
+
+    -- ===================== CHARACTER =====================
+    ACC_addcmd("naked", {}, function(args, speaker)
+        if speaker.Character then
+            for _, v in ipairs(speaker.Character:GetDescendants()) do
+                if v:IsA("Clothing") or v:IsA("ShirtGraphic") then v:Destroy() end
+            end
+        end
+    end)
+
+    ACC_addcmd("noface", {"removeface"}, function(args, speaker)
+        if speaker.Character then
+            for _, v in ipairs(speaker.Character:GetDescendants()) do
+                if v:IsA("Decal") and v.Name == "face" then v:Destroy() end
+            end
+        end
+    end)
+
+    ACC_addcmd("blockhead", {}, function(args, speaker)
+        local head = speaker.Character and speaker.Character:FindFirstChild("Head")
+        if head then
+            local mesh = head:FindFirstChildOfClass("SpecialMesh")
+            if mesh then mesh:Destroy() end
+        end
+    end)
+
+    ACC_addcmd("blockhats", {}, function(args, speaker)
+        local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            for _, v in ipairs(hum:GetAccessories()) do
+                for _, c in ipairs(v:GetDescendants()) do
+                    if c:IsA("SpecialMesh") then c:Destroy() end
+                end
+            end
+        end
+    end)
+
+    ACC_addcmd("drophats", {"drophat"}, function(args, speaker)
+        local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            for _, v in ipairs(hum:GetAccessories()) do
+                v.Parent = workspace
+            end
+        end
+    end)
+
+    ACC_addcmd("deletehats", {"nohats", "rhats"}, function(args, speaker)
+        if speaker.Character then
+            for _, v in ipairs(speaker.Character:GetDescendants()) do
+                if v:IsA("Accessory") then
+                    for _, p in ipairs(v:GetDescendants()) do
+                        if p:IsA("Weld") then p:Destroy() end
+                    end
+                end
+            end
+        end
+    end)
+
+    ACC_addcmd("creeper", {}, function(args, speaker)
+        if not speaker.Character then return end
+        local head = speaker.Character:FindFirstChild("Head")
+        if head then
+            local mesh = head:FindFirstChildOfClass("SpecialMesh")
+            if mesh then mesh:Destroy() end
+        end
+        if ACC_r15(speaker) then
+            local lua = speaker.Character:FindFirstChild("LeftUpperArm")
+            local rua = speaker.Character:FindFirstChild("RightUpperArm")
+            if lua then lua:Destroy() end
+            if rua then rua:Destroy() end
+        else
+            local la = speaker.Character:FindFirstChild("Left Arm")
+            local ra = speaker.Character:FindFirstChild("Right Arm")
+            if la then la:Destroy() end
+            if ra then ra:Destroy() end
+        end
+        local hum = speaker.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum:RemoveAccessories() end
+    end)
+
+    ACC_addcmd("split", {}, function(args, speaker)
+        if ACC_r15(speaker) then
+            local waist = speaker.Character and speaker.Character:FindFirstChild("UpperTorso") and speaker.Character.UpperTorso:FindFirstChild("Waist")
+            if waist then waist:Destroy() end
+        else
+            ACC_notify("SPLIT", "R15 gerekli")
+        end
+    end)
+
+    ACC_addcmd("nilchar", {}, function(args, speaker)
+        if speaker.Character then speaker.Character.Parent = nil end
+    end)
+
+    ACC_addcmd("unnilchar", {"nonilchar"}, function(args, speaker)
+        if speaker.Character then speaker.Character.Parent = workspace end
+    end)
+
+    ACC_addcmd("noroot", {"removeroot", "rroot"}, function(args, speaker)
+        if speaker.Character then
+            local char = speaker.Character
+            char.Parent = nil
+            local hrp = char:FindFirstChild("HumanoidRootPart")
+            if hrp then hrp:Destroy() end
+            char.Parent = workspace
+        end
+    end)
+
+    ACC_addcmd("clearcharappearance", {"clearchar", "clrchar"}, function(args, speaker)
+        pcall(function() speaker:ClearCharacterAppearance() end)
+    end)
+
+    ACC_addcmd("stun", {"platformstand"}, function(args, speaker)
+        local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum.PlatformStand = true end
+    end)
+
+    ACC_addcmd("unstun", {"nostun", "unplatformstand"}, function(args, speaker)
+        local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum.PlatformStand = false end
+    end)
+
+    ACC_addcmd("norotate", {"noautorotate"}, function(args, speaker)
+        local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum.AutoRotate = false end
+    end)
+
+    ACC_addcmd("unnorotate", {"autorotate"}, function(args, speaker)
+        local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum.AutoRotate = true end
+    end)
+
+    ACC_addcmd("trip", {}, function(args, speaker)
+        local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
+        local root = ACC_getRoot(speaker.Character)
+        if hum and root then
+            hum:ChangeState(0)
+            root.Velocity = root.CFrame.LookVector * 30
+        end
+    end)
+
+    -- ===================== LIGHTING =====================
+    ACC_addcmd("fullbright", {"fb", "fullbrightness"}, function(args, speaker)
+        local L = game:GetService("Lighting")
+        L.Brightness = 2
+        L.ClockTime = 14
+        L.FogEnd = 100000
+        L.GlobalShadows = false
+        L.OutdoorAmbient = Color3.fromRGB(128, 128, 128)
+        ACC_notify("FULLBRIGHT", "Açık")
+    end)
+
+    ACC_addcmd("loopfullbright", {"loopfb"}, function(args, speaker)
+        if ACC_IY.brightLoop then ACC_IY.brightLoop:Disconnect() end
+        ACC_IY.brightLoop = RunService.RenderStepped:Connect(function()
+            local L = game:GetService("Lighting")
+            L.Brightness = 2
+            L.ClockTime = 14
+            L.FogEnd = 100000
+            L.GlobalShadows = false
+            L.OutdoorAmbient = Color3.fromRGB(128, 128, 128)
+        end)
+        ACC_notify("LOOPFB", "Açık")
+    end)
+
+    ACC_addcmd("unloopfullbright", {"unloopfb"}, function(args, speaker)
+        if ACC_IY.brightLoop then ACC_IY.brightLoop:Disconnect() ACC_IY.brightLoop = nil end
+    end)
+
+    ACC_addcmd("nofog", {}, function(args, speaker)
+        game:GetService("Lighting").FogEnd = 100000
+        for _, v in ipairs(game:GetService("Lighting"):GetDescendants()) do
+            if v:IsA("Atmosphere") then v:Destroy() end
+        end
+    end)
+
+    ACC_addcmd("day", {}, function(args, speaker)
+        game:GetService("Lighting").ClockTime = 14
+    end)
+
+    ACC_addcmd("night", {}, function(args, speaker)
+        game:GetService("Lighting").ClockTime = 0
+    end)
+
+    ACC_addcmd("brightness", {}, function(args, speaker)
+        game:GetService("Lighting").Brightness = tonumber(args[1]) or 1
+    end)
+
+    ACC_addcmd("ambient", {}, function(args, speaker)
+        local r, g, b = tonumber(args[1]) or 0, tonumber(args[2]) or 0, tonumber(args[3]) or 0
+        local L = game:GetService("Lighting")
+        L.Ambient = Color3.new(r, g, b)
+        L.OutdoorAmbient = Color3.new(r, g, b)
+    end)
+
+    ACC_addcmd("globalshadows", {"gshadows"}, function(args, speaker)
+        game:GetService("Lighting").GlobalShadows = true
+    end)
+
+    ACC_addcmd("unglobalshadows", {"nogshadows", "ungshadows", "noglobalshadows"}, function(args, speaker)
+        game:GetService("Lighting").GlobalShadows = false
+    end)
+
+    ACC_addcmd("nolighting", {"nolight"}, function(args, speaker)
+        for _, child in ipairs(game:GetService("Lighting"):GetChildren()) do
+            if not child:IsA("Sky") then child:Destroy() end
+        end
+    end)
+
+    -- ===================== CHAT =====================
+    ACC_addcmd("chat", {"say"}, function(args, speaker)
+        local msg = ACC_getstring(args)
+        if msg ~= "" then
+            pcall(function()
+                game:GetService("ReplicatedStorage").DefaultChatSystemChatEvents.SayMessageRequest:FireServer(msg, "All")
+            end)
+        end
+    end)
+
+    ACC_addcmd("spam", {}, function(args, speaker)
+        local msg = ACC_getstring(args)
+        if msg == "" then return end
+        ACC_IY.spamming = true
+        task.spawn(function()
+            while ACC_IY.spamming do
+                pcall(function()
+                    game:GetService("ReplicatedStorage").DefaultChatSystemChatEvents.SayMessageRequest:FireServer(msg, "All")
+                end)
+                task.wait(1)
+            end
+        end)
+        ACC_notify("SPAM", "Başladı")
+    end)
+
+    ACC_addcmd("unspam", {"nospam"}, function(args, speaker)
+        ACC_IY.spamming = false
+        ACC_notify("SPAM", "Durdu")
+    end)
+
+    ACC_addcmd("spamspeed", {}, function(args, speaker)
+        ACC_IY.states.spamspeed = tonumber(args[1]) or 1
+    end)
+
+    ACC_addcmd("whisper", {"pm"}, function(args, speaker)
+        local targets = ACC_getPlayer(args[1], speaker)
+        local msg = ACC_getstring(args, 2)
+        for _, t in ipairs(targets) do
+            pcall(function()
+                game:GetService("ReplicatedStorage").DefaultChatSystemChatEvents.SayMessageRequest:FireServer("/w " .. t.Name .. " " .. msg, "All")
+            end)
+        end
+    end)
+
+    ACC_addcmd("bubblechat", {}, function(args, speaker)
+        game:GetService("Chat").BubbleChatEnabled = true
+    end)
+
+    ACC_addcmd("unbubblechat", {"nobubblechat"}, function(args, speaker)
+        game:GetService("Chat").BubbleChatEnabled = false
+    end)
+
+    ACC_addcmd("safechat", {}, function(args, speaker)
+        pcall(function() speaker:SetSuperSafeChat(true) end)
+    end)
+
+    ACC_addcmd("nosafechat", {"disablesafechat", "unsafechat"}, function(args, speaker)
+        pcall(function() speaker:SetSuperSafeChat(false) end)
+    end)
+
+    -- ===================== UTILITY =====================
+    ACC_addcmd("rejoin", {"rj"}, function(args, speaker)
+        pcall(function()
+            TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, speaker)
+        end)
+    end)
+
+    ACC_addcmd("reset", {"respawn", "die", "re"}, function(args, speaker)
+        local hum = speaker.Character and speaker.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum.Health = 0 end
+    end)
+
+    ACC_addcmd("coords", {"pos", "position", "getpos", "getposition", "copyposition", "copypos"}, function(args, speaker)
+        local targets = ACC_getPlayer(args[1] or "me", speaker)
+        for _, t in ipairs(targets) do
+            local root = ACC_getRoot(t.Character)
+            if root then
+                local p = root.Position
+                local s = string.format("%.1f, %.1f, %.1f", p.X, p.Y, p.Z)
+                ACC_toClipboard(s)
+                ACC_notify("COORDS", s)
+            end
+        end
+    end)
+
+    ACC_addcmd("ping", {"notifyping"}, function(args, speaker)
+        ACC_notify("PING", math.round(speaker:GetNetworkPing() * 1000) .. "ms")
+    end)
+
+    ACC_addcmd("friend", {}, function(args, speaker)
+        local targets = ACC_getPlayer(args[1], speaker)
+        for _, t in ipairs(targets) do
+            pcall(function() speaker:RequestFriendship(t) end)
+        end
+    end)
+
+    ACC_addcmd("unfriend", {}, function(args, speaker)
+        local targets = ACC_getPlayer(args[1], speaker)
+        for _, t in ipairs(targets) do
+            pcall(function() speaker:RevokeFriendship(t) end)
+        end
+    end)
+
+    ACC_addcmd("xray", {}, function(args, speaker)
+        for _, i in ipairs(workspace:GetDescendants()) do
+            if i:IsA("BasePart") and not i.Parent:FindFirstChildOfClass("Humanoid") and not (i.Parent.Parent and i.Parent.Parent:FindFirstChildOfClass("Humanoid")) then
+                i.LocalTransparencyModifier = 0.5
+            end
+        end
+        ACC_notify("XRAY", "Açık")
+    end)
+
+    ACC_addcmd("unxray", {"noxray"}, function(args, speaker)
+        for _, i in ipairs(workspace:GetDescendants()) do
+            if i:IsA("BasePart") then i.LocalTransparencyModifier = 0 end
+        end
+        ACC_notify("XRAY", "Kapalı")
+    end)
+
+    ACC_addcmd("togglexray", {}, function(args, speaker)
+        ACC_IY.states.xray = not ACC_IY.states.xray
+        if ACC_IY.states.xray then
+            ACC_IY.cmds["xray"](args, speaker)
+        else
+            ACC_IY.cmds["unxray"](args, speaker)
+        end
+    end)
+
+    ACC_addcmd("walltp", {}, function(args, speaker)
+        local torso = ACC_r15(speaker) and speaker.Character:FindFirstChild("UpperTorso") or speaker.Character:FindFirstChild("Torso")
+        if not torso then return end
+        if ACC_IY.walltpTouch then ACC_IY.walltpTouch:Disconnect() end
+        ACC_IY.walltpTouch = torso.Touched:Connect(function(hit)
+            local root = ACC_getRoot(speaker.Character)
+            local hum = speaker.Character:FindFirstChildOfClass("Humanoid")
+            if hit:IsA("BasePart") and root and hum and hit.Position.Y > root.Position.Y - hum.HipHeight then
+                local hitP = ACC_getRoot(hit.Parent)
+                if hitP then
+                    root.CFrame = hit.CFrame * CFrame.new(root.CFrame.LookVector.X, hitP.Size.Z/2 + hum.HipHeight, root.CFrame.LookVector.Z)
+                else
+                    root.CFrame = hit.CFrame * CFrame.new(root.CFrame.LookVector.X, hit.Size.Y/2 + hum.HipHeight, root.CFrame.LookVector.Z)
+                end
+            end
+        end)
+        ACC_notify("WALLTP", "Aktif")
+    end)
+
+    ACC_addcmd("unwalltp", {"nowalltp"}, function(args, speaker)
+        if ACC_IY.walltpTouch then ACC_IY.walltpTouch:Disconnect() ACC_IY.walltpTouch = nil end
+    end)
+
+    ACC_addcmd("stareat", {"stare"}, function(args, speaker)
+        local targets = ACC_getPlayer(args[1], speaker)
+        for _, t in ipairs(targets) do
+            if ACC_IY.stareLoop then ACC_IY.stareLoop:Disconnect() end
+            ACC_IY.stareLoop = RunService.RenderStepped:Connect(function()
+                local my = speaker.Character and speaker.Character.PrimaryPart
+                local tr = ACC_getRoot(t.Character)
+                if my and tr then
+                    local pos = Vector3.new(tr.Position.X, my.Position.Y, tr.Position.Z)
+                    speaker.Character:SetPrimaryPartCFrame(CFrame.new(my.Position, pos))
+                elseif not Players:FindFirstChild(t.Name) then
+                    ACC_IY.stareLoop:Disconnect()
+                end
+            end)
+            ACC_notify("STARE", t.Name)
+        end
+    end)
+
+    ACC_addcmd("unstareat", {"unstare", "nostare", "nostareat"}, function(args, speaker)
+        if ACC_IY.stareLoop then ACC_IY.stareLoop:Disconnect() ACC_IY.stareLoop = nil end
+    end)
+
+    ACC_addcmd("light", {}, function(args, speaker)
+        local root = ACC_getRoot(speaker.Character)
+        if not root then return end
+        local light = Instance.new("PointLight")
+        light.Parent = root
+        light.Range = tonumber(args[1]) or 30
+        light.Brightness = tonumber(args[2]) or 5
+    end)
+
+    ACC_addcmd("unlight", {"nolight"}, function(args, speaker)
+        if speaker.Character then
+            for _, v in ipairs(speaker.Character:GetDescendants()) do
+                if v:IsA("PointLight") then v:Destroy() end
+            end
+        end
+    end)
+
+    ACC_addcmd("gotopart", {"topart"}, function(args, speaker)
+        local name = ACC_getstring(args):lower()
+        for _, v in ipairs(workspace:GetDescendants()) do
+            if v.Name:lower() == name and v:IsA("BasePart") then
+                local root = ACC_getRoot(speaker.Character)
+                if root then
+                    if speaker.Character:FindFirstChildOfClass("Humanoid") and speaker.Character:FindFirstChildOfClass("Humanoid").SeatPart then
+                        speaker.Character:FindFirstChildOfClass("Humanoid").Sit = false
+                        task.wait(0.1)
+                    end
+                    root.CFrame = v.CFrame
+                end
+            end
+        end
+    end)
+
+    ACC_addcmd("bringpart", {}, function(args, speaker)
+        local name = ACC_getstring(args):lower()
+        local root = ACC_getRoot(speaker.Character)
+        if not root then return end
+        for _, v in ipairs(workspace:GetDescendants()) do
+            if v.Name:lower() == name and v:IsA("BasePart") then
+                v.CFrame = root.CFrame
+            end
+        end
+    end)
+
+    ACC_addcmd("fireclickdetectors", {"firecd", "firecds"}, function(args, speaker)
+        if not fireclickdetector then
+            ACC_notify("FIRECD", "fireclickdetector yok")
+            return
+        end
+        local name = args[1] and ACC_getstring(args):lower() or nil
+        for _, d in ipairs(workspace:GetDescendants()) do
+            if d:IsA("ClickDetector") and (not name or d.Name:lower() == name) then
+                pcall(fireclickdetector, d)
+            end
+        end
+        ACC_notify("FIRECD", "Yapıldı")
+    end)
+
+    ACC_addcmd("fireproximityprompts", {"firepp"}, function(args, speaker)
+        if not fireproximityprompt then
+            ACC_notify("FIREPP", "fireproximityprompt yok")
+            return
+        end
+        local name = args[1] and ACC_getstring(args):lower() or nil
+        for _, d in ipairs(workspace:GetDescendants()) do
+            if d:IsA("ProximityPrompt") and (not name or d.Name:lower() == name) then
+                pcall(fireproximityprompt, d)
+            end
+        end
+        ACC_notify("FIREPP", "Yapıldı")
+    end)
+
+    ACC_addcmd("noclickdetectorlimits", {"nocdlimits", "removecdlimits"}, function(args, speaker)
+        for _, v in ipairs(workspace:GetDescendants()) do
+            if v:IsA("ClickDetector") then v.MaxActivationDistance = math.huge end
+        end
+    end)
+
+    ACC_addcmd("noproximitypromptlimits", {"nopplimits", "removepplimits"}, function(args, speaker)
+        for _, v in ipairs(workspace:GetDescendants()) do
+            if v:IsA("ProximityPrompt") then v.MaxActivationDistance = math.huge end
+        end
+    end)
+
+    ACC_addcmd("instantproximityprompts", {"instantpp"}, function(args, speaker)
+        if not fireproximityprompt then ACC_notify("INSTANTPP", "Desteklenmiyor") return end
+        if ACC_IY.PromptButtonHoldBegan then ACC_IY.PromptButtonHoldBegan:Disconnect() end
+        ACC_IY.PromptButtonHoldBegan = game:GetService("ProximityPromptService").PromptButtonHoldBegan:Connect(function(prompt)
+            pcall(fireproximityprompt, prompt)
+        end)
+        ACC_notify("INSTANTPP", "Aktif")
+    end)
+
+    ACC_addcmd("uninstantproximityprompts", {"uninstantpp"}, function(args, speaker)
+        if ACC_IY.PromptButtonHoldBegan then
+            ACC_IY.PromptButtonHoldBegan:Disconnect()
+            ACC_IY.PromptButtonHoldBegan = nil
+        end
+    end)
+
+    ACC_addcmd("removeterrain", {"rterrain", "noterrain"}, function(args, speaker)
+        local terrain = workspace:FindFirstChildOfClass("Terrain")
+        if terrain then terrain:Clear() end
+    end)
+
+    ACC_addcmd("destroyheight", {"dh"}, function(args, speaker)
+        workspace.FallenPartsDestroyHeight = tonumber(args[1]) or -500
+    end)
+
+    ACC_addcmd("mousesensitivity", {"ms"}, function(args, speaker)
+        UIS.MouseDeltaSensitivity = tonumber(args[1]) or 1
+    end)
+
+    ACC_addcmd("help", {"commands", "cmds", "cmdlist"}, function(args, speaker)
+        if type(_G.ACC_ShowHelpUI) == "function" then
+            _G.ACC_ShowHelpUI()
+        else
+            ACC_notify("HELP", "UI açılamadı")
+        end
+    end)
+
+    ACC_addcmd("setwaypoint", {"waypoint", "swp", "wp"}, function(args, speaker)
+        local name = args[1] or ("wp" .. tostring(#(ACC_Waypoints or {}) + 1))
+        if type(_G.ACC_SetWaypoint) == "function" then
+            _G.ACC_SetWaypoint(name)
+        end
+    end)
+
+    ACC_addcmd("gotowaypoint", {"gotowp", "tptowaypoint"}, function(args, speaker)
+        if args[1] and type(_G.ACC_GotoWaypoint) == "function" then
+            _G.ACC_GotoWaypoint(args[1])
+        end
+    end)
+
+    ACC_addcmd("delwaypoint", {"removewaypoint", "clearwaypoint", "unwaypoint"}, function(args, speaker)
+        local name = args[1] or "all"
+        if type(_G.ACC_RemoveWaypoint) == "function" then
+            _G.ACC_RemoveWaypoint(name)
+        end
+    end)
+
+    ACC_addcmd("waypoints", {"listwaypoints"}, function(args, speaker)
+        local list = ACC_Waypoints or {}
+        if #list == 0 then
+            ACC_notify("WAYPOINTS", "Boş")
+            return
+        end
+        local names = {}
+        for _, wp in ipairs(list) do table.insert(names, wp.Name) end
+        ACC_notify("WAYPOINTS", table.concat(names, ", "))
+    end)
+
+    -- ===================== EXECUTOR =====================
     local function runACCChatCommand(raw)
         local command, argument = string.match(tostring(raw or ""), "^%s*(%S+)%s*(.-)%s*$")
         command = string.lower(command or "")
         argument = argument or ""
 
-        if command == "to" then
-            local target = findACCPlayer(argument)
-            local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-            local targetRoot = target and target.Character and target.Character:FindFirstChild("HumanoidRootPart")
-            if myRoot and targetRoot then
-                myRoot.CFrame = targetRoot.CFrame * CFrame.new(0, 0, 4)
-                notify("ACC / TO", target.Name .. " oyuncusuna gidildi.")
-            else
-                notify("ACC / TO", target and "Oyuncunun karakteri henüz hazır değil." or "Oyuncu bulunamadı.")
+        if ACC_IY.aliases[command] then
+            command = ACC_IY.aliases[command]
+        end
+
+        local func = ACC_IY.cmds[command]
+        if func then
+            local args = {}
+            for w in argument:gmatch("%S+") do
+                table.insert(args, w)
             end
-
-        elseif command == "view" then
-            if string.lower(argument) == "off" or argument == "" then
-                clearACCView()
-                notify("ACC / VIEW", "İzleme kapatıldı.")
-                return
+            local ok, err = pcall(func, args, player)
+            if not ok then
+                ACC_notify("ERROR", tostring(err))
             end
-            local target = findACCPlayer(argument)
-            local hum = target and target.Character and target.Character:FindFirstChildOfClass("Humanoid")
-            if hum and workspace.CurrentCamera then
-                if not ACC_ViewingPlayer then
-                    ACC_PreviousCameraSubject = workspace.CurrentCamera.CameraSubject
-                end
-                ACC_ViewingPlayer = target
-                workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
-                workspace.CurrentCamera.CameraSubject = hum
-                notify("ACC / VIEW", target.Name .. " izleniyor. Kapatmak için: view off")
-            else
-                notify("ACC / VIEW", target and "Oyuncunun karakteri hazır değil." or "Oyuncu bulunamadı.")
-            end
-
-        elseif command == "locate" then
-            if string.lower(argument) == "off" or argument == "" then
-                clearACCLocate()
-                notify("ACC / LOCATE", "Konum işareti kaldırıldı.")
-                return
-            end
-            local target = findACCPlayer(argument)
-            local targetRoot = target and target.Character and target.Character:FindFirstChild("HumanoidRootPart")
-            if not targetRoot then
-                notify("ACC / LOCATE", target and "Oyuncunun karakteri hazır değil." or "Oyuncu bulunamadı.")
-                return
-            end
-            clearACCLocate()
-            ACC_LocateTarget = target
-            local billboard = Instance.new("BillboardGui")
-            billboard.Name = "ACC_LocateMarker"
-            billboard.Size = UDim2.fromOffset(190, 34)
-            billboard.StudsOffset = Vector3.new(0, 3.5, 0)
-            billboard.AlwaysOnTop = true
-            billboard.Adornee = targetRoot
-            billboard.Parent = player:WaitForChild("PlayerGui")
-            ACC_LocateBillboard = billboard
-
-            local label = Instance.new("TextLabel")
-            label.Size = UDim2.fromScale(1, 1)
-            label.BackgroundColor3 = ACC_GRAPHITE.Panel
-            label.BackgroundTransparency = 0.08
-            label.BorderSizePixel = 0
-            label.Font = Enum.Font.GothamBold
-            label.TextColor3 = ACC_GRAPHITE.Text
-            label.TextSize = 11
-            label.Text = "LOCATING  /  " .. target.Name
-            label.Parent = billboard
-            Instance.new("UICorner", label).CornerRadius = UDim.new(0, 7)
-            local outline = Instance.new("UIStroke")
-            outline.Color = ACC_GRAPHITE.Line
-            outline.Transparency = 0.1
-            outline.Parent = label
-
-            ACC_LocateConnection = RunService.RenderStepped:Connect(function()
-                local root = target.Character and target.Character:FindFirstChild("HumanoidRootPart")
-                if not root or not billboard.Parent then
-                    clearACCLocate()
-                    return
-                end
-                billboard.Adornee = root
-                local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-                local distance = myRoot and math.floor((myRoot.Position - root.Position).Magnitude) or 0
-                label.Text = "LOCATING  /  " .. target.Name .. "  /  " .. tostring(distance) .. "m"
-            end)
-            notify("ACC / LOCATE", target.Name .. " için konum işareti açıldı.")
-
-        elseif command == "fly" or command == "yaw" or command == "yawfly" or command == "yaw-fly" then
-            if type(runFly) == "function" then
-                local ok, err = pcall(runFly)
-                if ok then
-                    notify("ACC / YAW FLY", "Yaw Fly başlatıldı.")
-                else
-                    notify("ACC / YAW FLY", "Başlatılamadı: " .. tostring(err))
-                end
-            else
-                notify("ACC / YAW FLY", "Yaw Fly fonksiyonu bulunamadı.")
-            end
-
-        elseif command == "speed" or command == "ws" then
-            local value = tonumber(argument)
-            local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-            if hum and value then
-                hum.WalkSpeed = math.clamp(value, 0, 100)
-                notify("ACC / SPEED", "WalkSpeed: " .. tostring(hum.WalkSpeed))
-            else
-                notify("ACC / SPEED", "Kullanım: speed 16")
-            end
-
-        elseif command == "jump" or command == "jp" then
-            local value = tonumber(argument)
-            local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-            if hum and value then
-                hum.UseJumpPower = true
-                hum.JumpPower = math.clamp(value, 0, 150)
-                notify("ACC / JUMP", "JumpPower: " .. tostring(hum.JumpPower))
-            else
-                notify("ACC / JUMP", "Kullanım: jump 50")
-            end
-
-        elseif command == "reset" then
-            local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-            if hum then hum.Health = 0 end
-
-        elseif command == "rejoin" then
-            pcall(function()
-                game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, player)
-            end)
-
-        elseif command == "coords" or command == "pos" then
-            local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-            if root then
-                local p = root.Position
-                local value = string.format("%.1f, %.1f, %.1f", p.X, p.Y, p.Z)
-                if setclipboard then pcall(setclipboard, value) end
-                notify("ACC / COORDS", value .. (setclipboard and " (kopyalandı)" or ""))
-            else
-                notify("ACC / COORDS", "Karakter bulunamadı.")
-            end
-
-        elseif command == "help" or command == "commands" then
-            notify("ACC COMMANDS", "to / view / locate / fly / yaw / speed / jump / reset / rejoin / coords")
         else
-            notify("ACC COMMAND", "Bilinmeyen komut. Komutları görmek için: help")
+            ACC_notify("CMD", "Bilinmeyen: " .. command .. " | help yaz")
         end
     end
+
 
     commandBox.FocusLost:Connect(function(enterPressed)
         if enterPressed then
